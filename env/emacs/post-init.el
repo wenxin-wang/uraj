@@ -1063,13 +1063,44 @@ dir is the directory of the buffer (param of my/project-try), when it's changed,
   (vulpea-db-index-plain-links nil)
   (vulpea-create-default-template '(:file-name "${id}-${slug}.org")))
 
-(use-package org-journal
-  :after (vulpea)
-  :bind ("C-c n j" . org-journal-new-entry)
-  :custom
-  (org-journal-dir (file-truename (file-name-concat vulpea-default-notes-directory "journals")))
-  (org-journal-date-prefix "#+TITLE: ")
-  (org-journal-date-format "%A, %B %d %Y"))
+;; Journal: one file per day in the current corpus's journals/, one
+;; timestamped heading per entry.
+(use-package org-capture
+  :straight nil
+  :bind (("C-c n j" . my/journal-new-entry)
+         ("C-c n J" . my/journal-open))
+  :init
+  (defun my/journal-file ()
+    "Return today's journal file in the vulpea corpus being visited."
+    (require 'vulpea)
+    (expand-file-name
+     (format-time-string "%Y-%m-%d.org")
+     (file-name-concat (or (vulpea-db-sync-directory-of)
+                           vulpea-default-notes-directory
+                           (car vulpea-db-sync-directories))
+                       "journals")))
+  (defun my/journal-visit ()
+    "Visit today's journal, creating it if new, and go to the end."
+    (require 'org-capture)
+    (let ((file (my/journal-file)))
+      (unless (file-exists-p file)
+        (vulpea-create (format-time-string "%Y-%m-%d") file))
+      (set-buffer (org-capture-target-buffer file))
+      (goto-char (point-max))))
+  (defun my/journal-new-entry ()
+    "Add a timestamped entry to today's journal."
+    (interactive)
+    (org-capture nil "j"))
+  (defun my/journal-open ()
+    "Open today's journal."
+    (interactive)
+    (my/journal-visit)
+    (pop-to-buffer-same-window (current-buffer)))
+  :config
+  (add-to-list 'org-capture-templates
+               '("j" "Journal" entry (function my/journal-visit)
+                 "* %<%H:%M> %?"
+                 :empty-lines-before 1)))
 
 ;; Programming.
 

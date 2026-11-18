@@ -62,7 +62,6 @@
  ("ob-gptel" . "65646efa49c8ba15177fcc47a69be20e314c4488")
  ("opencode.el" . "856b7f62cd6e0237233846c19156cefe5d64217a")
  ("orderless" . "e271a8ec938929b726331236cf56d1c44571122e")
- ("org-journal" . "6460f6f2b0835b4b8aa87d5fdf40cac7deb319f5")
  ("org-roam" . "903bd4ec56d29247990d005ed9052c201e18b812")
  ("plz" . "8f5e5ffbde6da93920035be1489a1f1a9986b879")
  ("plz-event-source" . "be20ef9ba3a08c13fb73ec69a5329c3e4ea6d826")
