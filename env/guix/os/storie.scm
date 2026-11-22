@@ -492,7 +492,7 @@
             ;; new build.
             (service new-api-service-type
               (new-api-configuration
-               (image "localhost/new-api-traj:v1.0.0-rc.41-8482c37b7f25")
+               (image "localhost/new-api-traj:v1.0.0-rc.41-8d3f2a4e6458")
                (address "172.31.0.9")))
             (service immich-service-type
               (immich-configuration
