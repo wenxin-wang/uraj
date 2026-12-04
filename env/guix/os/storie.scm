@@ -409,6 +409,13 @@
   (operating-system
     (inherit %server-os)
     (host-name "storie")
+    ;; yy manages Guix Home independently of the system configuration.
+    (users
+     (cons (user-account
+             (name "yy")
+             (group "users")
+             (home-directory "/home/yy"))
+           (operating-system-users %server-os)))
     (kernel-loadable-modules
      (cons it87-linux (operating-system-kernel-loadable-modules %server-os)))
     (bootloader

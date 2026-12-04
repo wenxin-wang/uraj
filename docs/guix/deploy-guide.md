@@ -61,6 +61,12 @@ Ed25519 主机公钥，使用端口 23333、`guix-deploy` 账户和开发机
 激活，不需要在 storie 上 reconfigure；`authorize? #t` 允许远端导入开发机
 签名的 store 产物。
 
+storie 还声明普通用户 `yy`，主目录为 `/home/yy`，属于 `users` 组。
+首次使用前由管理员执行 `sudo passwd yy` 设置密码；SSH 公钥由用户放在
+`~/.ssh/authorized_keys`。`yy` 的 Guix Home 由用户自行管理，以 `yy` 登录后
+执行 `guix home reconfigure /path/to/home.scm`。系统内嵌的 Home 仍属于
+`wenxin`，因此 `yy` 应使用自己的 Home 配置文件。
+
 ### hypie
 
 `uraj-deploy hypie`。部署声明 `env/guix/os/deploy/hypie.scm` 同样固定主机
