@@ -67,6 +67,20 @@ storie 还声明普通用户 `yy`，主目录为 `/home/yy`，属于 `users` 组
 执行 `guix home reconfigure /path/to/home.scm`。系统内嵌的 Home 仍属于
 `wenxin`，因此 `yy` 应使用自己的 Home 配置文件。
 
+`yy` 的 Paseo 由系统 Shepherd 的 `paseo-yy` 服务开机启动，以 `yy:users` 运行。
+系统只调用 `/home/yy/.local/state/pylon/start-paseo.sh`，不构建或激活该用户的 Home，
+也不等待 `wenxin` 的 Home 激活。部署侧须先装好 Home、启动脚本及 GC root 登记脚本；
+它们由 pylon 的[环境组合首例](https://github.com/wenxin-wang/pylon/blob/main/docs/projects/261203-guix-profile-composition/README.md)
+部署流程提供，不在本仓库复制包定义或登录材料。缺少这些运行条件时服务启动失败，
+系统服务输出见 `/var/log/paseo-yy.log`，应用启动输出见 yy 的
+`~/.local/state/pylon/paseo-launch.log`。
+
+管理员通过 `sudo herd status paseo-yy`、`sudo herd stop paseo-yy` 和
+`sudo herd start paseo-yy` 管理它。更新或回滚 yy 的 Home 时，先等任务空闲，停止
+`paseo-yy`，再以 yy 执行 Home 操作，最后启动服务并核对运行代际。服务启用自动
+重启，应用的 `paseo daemon stop` 会触发 Shepherd 重新拉起，不能用于维护停机。
+这项接入限于独立服务账号；其他交互主机的用户服务与桌面会话归属保持现有安排。
+
 ### hypie
 
 `uraj-deploy hypie`。部署声明 `env/guix/os/deploy/hypie.scm` 同样固定主机
