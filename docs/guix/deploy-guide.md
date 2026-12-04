@@ -31,6 +31,7 @@ root 的可信管理员。它不是“只能部署”的安全隔离；不要把
 
 ```sh
 # System，在目标机本机，需要 sudo
+umask 022
 unset TO_ISO
 sudo -E guix time-machine -C env/guix/channels-lock.scm -- \
   system reconfigure -L src/guix -L src/guile env/guix/os/<主机>.scm
@@ -45,6 +46,11 @@ guix time-machine -C env/guix/channels-lock.scm -- \
 OS_DEPLOY_TARGET=home guix time-machine -C env/guix/channels-lock.scm -- \
   home reconfigure -L src/guix -L src/guile env/guix/os/<主机>.scm
 ```
+
+root 执行 System 激活时使用 `umask 022`。私有部署日志可另用 `0700` 目录和
+`0600` 文件保护；不能让 `077` 继承到系统激活，否则复制出来的 `/etc/hosts` 和
+系统 SSH 公钥文件会失去普通用户的读取权限，公钥认证也会失败。应用服务以普通
+用户运行时使用 `077` 则是另一回事。
 
 `OS_DEPLOY_TARGET=home` 只写在这条命令前，不要在 shell 里 export：之后的
 System 部署必须按默认的 `system` 目标求值。在项目的 direnv 环境里
