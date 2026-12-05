@@ -494,6 +494,28 @@
             ;; Both processes use wenxin's existing Home and project roots.
             (service paseo-service-type
               (paseo-user-configuration %main-user #:listen "0.0.0.0:6767"))
+            ;; yy deploys its Home independently.  This runtime path keeps its
+            ;; software closure out of the system build and needs no login.
+            (simple-service
+             'paseo-yy shepherd-root-service-type
+             (list
+              (shepherd-service
+               (provision '(paseo-yy))
+               (documentation "Run yy's independently deployed Paseo.")
+               (requirement '(user-processes networking))
+               (respawn? #t)
+               (start
+                #~(make-forkexec-constructor
+                   '("/home/yy/.local/state/pylon/start-paseo.sh")
+                   #:user "yy"
+                   #:group "users"
+                   #:directory "/home/yy"
+                   #:file-creation-mask #o077
+                   #:environment-variables
+                   '("HOME=/home/yy"
+                     "PATH=/run/current-system/profile/bin")
+                   #:log-file "/var/log/paseo-yy.log"))
+               (stop #~(make-kill-destructor)))))
             ;; Image built by traj-record's new-api-plugin/build.sh; see
             ;; docs/new-api/deploy-guide.md.  Bump the tag together with a
             ;; new build.
