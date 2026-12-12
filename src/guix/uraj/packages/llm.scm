@@ -73,6 +73,15 @@
 (define-public codex
   (package
     (inherit pantherx-codex)
+    (version "0.177.3")
+    (source
+     (origin
+       (inherit (package-source pantherx-codex))
+       (uri (string-append
+             "https://github.com/openai/codex/releases/download/rust-v"
+             version "/codex-x86_64-unknown-linux-musl.tar.gz"))
+       (sha256
+        (base32 "06hr7v4dcylnqbn93a7fa9r8cl8vfk6fr1ky50vggki50lm3z65x"))))
     (supported-systems '("x86_64-linux"))
     (inputs
      `(("code-mode-host"
@@ -80,11 +89,11 @@
            (method url-fetch)
            (uri (string-append
                  "https://github.com/openai/codex/releases/download/rust-v"
-                 (package-version pantherx-codex)
+                 version
                  "/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz"))
            (sha256
             (base32
-             "1m2lg15awdrv53sq727fh61v3lsklgz6wmwl6w2jgiwzw3mip31j"))))
+             "1khj4l9ijsixpxq17bf1yzsg8c4qyidzvr05pfkrcdq9pdn6v87k"))))
        ,@(package-inputs pantherx-codex)))
     (arguments
      (substitute-keyword-arguments (package-arguments pantherx-codex)
