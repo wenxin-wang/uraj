@@ -361,7 +361,8 @@ def validate_start_request(message, roots, home):
     if len(agent_id) > 256:
         raise ValueError("invalid agent id")
     probe = argv in (["--version"], ["auth", "status"]) or (
-        provider == "antigravity" and argv == ["models"]
+        provider == "antigravity"
+        and argv in (["models"], ["-p", "/usage", "--output-format", "json"])
     )
     key = (provider, agent_id) if agent_id and not probe else None
     return provider, argv, cwd, env, key, tier
