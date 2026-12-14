@@ -152,16 +152,19 @@ def activate(
                 entry = providers.setdefault(name, {})
                 if host_only:
                     entry.setdefault("enabled", True)
+                command = [
+                    str(
+                        home
+                        / ".guix-home/profile/bin"
+                        / f"paseo-{provider}-{tier}"
+                    )
+                ]
+                if provider == "antigravity":
+                    command.append("acp")
                 entry.update(
                     {
                         "label": f"{TIER_LABELS[tier]} {provider}",
-                        "command": [
-                            str(
-                                home
-                                / ".guix-home/profile/bin"
-                                / f"paseo-{provider}-{tier}"
-                            )
-                        ],
+                        "command": command,
                     }
                 )
                 if tier != "daily" and not host_only:

@@ -110,10 +110,12 @@ overrides:
             self.assertTrue(entry["enabled"])
             self.assertNotIn("extends", entry)
             self.assertEqual(entry["label"], f"宿主 {agent}")
-            self.assertEqual(
-                entry["command"],
-                [str(self.home / f".guix-home/profile/bin/paseo-{agent}-host")],
-            )
+            expected_command = [
+                str(self.home / f".guix-home/profile/bin/paseo-{agent}-host")
+            ]
+            if agent == "antigravity":
+                expected_command.append("acp")
+            self.assertEqual(entry["command"], expected_command)
         before = config.read_bytes(), config.stat().st_mtime_ns
         SERVICE.activate(
             self.home, public_config=public, private_config=private

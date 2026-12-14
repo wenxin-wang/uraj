@@ -155,10 +155,17 @@ class TierValidation(unittest.TestCase):
                 "cwd": str(project),
                 "env": {"PASEO_AGENT_ID": "session"},
             }
-            probe = broker.validate_start_request(message, [project], home)
-            self.assertIsNone(probe[4])
+            for probe_argv in (
+                ["models"],
+                ["-p", "/usage", "--output-format", "json"],
+            ):
+                with self.subTest(probe_argv=probe_argv):
+                    probe = broker.validate_start_request(
+                        dict(message, argv=probe_argv), [project], home
+                    )
+                    self.assertIsNone(probe[4])
             session = broker.validate_start_request(
-                dict(message, argv=["--input-format", "stream-json"]),
+                dict(message, argv=["acp"]),
                 [project],
                 home,
             )

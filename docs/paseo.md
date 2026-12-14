@@ -11,6 +11,7 @@ Paseo daemon 容器、broker、分支清理和 storie 上的 relay。
 
 ## 过程文档
 
+- [upgrade-0.21.3-measure-20261214](paseo/upgrade-0.21.3-measure-20261214.md)：从 0.15.4 升到 0.21.3 的记录、Antigravity ACP 适配与验证。
 - [upgrade-0.15.4-measure-20261113](paseo/upgrade-0.15.4-measure-20261113.md)：从 0.11.4 升到 0.15.4 的记录和验证。
 
 ## 历史项目

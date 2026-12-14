@@ -91,9 +91,11 @@ privileged host commands may leave files the broker user cannot remove.
 
 ### Google Antigravity CLI
 
-Paseo 0.15.4 offers only **Full access** for Antigravity. It passes
-`--dangerously-skip-permissions`, so every tool call, including shell commands,
-runs as the broker user on the host without confirmation.
+Paseo runs Antigravity over ACP (`paseo-antigravity-host acp`) and defaults to
+**Full access** (Paseo approves single-option allow-once tool requests
+automatically; **Default**, **Accept edits**, **Auto**, and **Plan** modes are
+also available). Every tool call, including shell commands, runs as the broker
+user on the host.
 
 Update Home and both service definitions. Boot-managed hosts also need a
 System deployment. Finish active sessions before restarting the broker and
@@ -111,7 +113,8 @@ Open the sign-in URL in a browser and enter the code at the CLI prompt.
 When the diagnostic reports `Status: Ready`, select **宿主 antigravity** for
 a new session. The broker runs the packaged `agy` with self-updates disabled.
 The daemon needs only the broker client. No Google credentials are mounted
-into the daemon container.
+into the daemon container. Manual quota refresh in Paseo runs
+`paseo-antigravity-host -p /usage --output-format json`.
 
 For an app-managed daemon, put the `antigravity-cli` package's `bin` on its
 PATH and run `agy login` as the same user in the same environment. Build

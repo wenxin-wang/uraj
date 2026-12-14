@@ -249,7 +249,7 @@ session management, multiple model providers and user extensions.")
 (define-public paseo
   (package
     (name "paseo")
-    (version "0.15.4")
+    (version "0.21.3")
     (source
      (origin
        (method url-fetch)
@@ -257,7 +257,7 @@ session management, multiple model providers and user extensions.")
              "https://github.com/getpaseo/paseo/releases/download/v" version
              "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "0k8rrp56k35d5pxiqbf2xxhswgmw8wycc01f9chbzkjn6199nqxv"))))
+        (base32 "1s0aacb5kvi6ggzapfq5lnina25ddhjm908xmgqxwcr9n13wh0nz"))))
     (build-system chromium-binary-build-system)
     (arguments
      (list

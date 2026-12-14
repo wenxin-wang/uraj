@@ -160,8 +160,8 @@ directory is authorized as its cwd in addition to the usual roots; its client
 ignores `PASEO_AGENT_CWD` and its executions skip branch GC.
 
 `antigravity` also accepts only `host` and skips branch GC. It uses the normal
-project cwd rules and the broker user's Google login. The `models` probe can
-run alongside a session with the same agent ID. See the
+project cwd rules and the broker user's Google login. Its `models` and `/usage`
+probes can run alongside a session with the same agent ID. See the
 [login and permission notes](daemon-guide.md#google-antigravity-cli).
 
 The broker status includes each execution's tier. Provider/agent
