@@ -46,7 +46,7 @@ remount.
 
 ## Configuration
 
-Home activation maintains ten provider entries in writable
+Home activation maintains eleven provider entries in writable
 `~/.paseo/config.json`:
 
 | Provider ID | Label | Broker tier |
@@ -61,6 +61,7 @@ Home activation maintains ten provider entries in writable
 | pi-system | 系统沙箱 pi | system |
 | pi-host | 宿主 pi | host |
 | opencode | 宿主 opencode | host |
+| antigravity | 宿主 antigravity | host |
 
 The default `claude`/`codex`/`pi` IDs call `paseo-AGENT-daily`. Derived
 providers use `extends: "AGENT"` and call `paseo-AGENT-system/host`.
@@ -87,6 +88,39 @@ Host inherits the broker's `TMPDIR` when set, otherwise applications use their
 normal system temporary directory. Its temporary files are not placed in the
 broker's execution records directory or recursively removed on session exit;
 privileged host commands may leave files the broker user cannot remove.
+
+### Google Antigravity CLI
+
+Paseo 0.15.4 offers only **Full access** for Antigravity. It passes
+`--dangerously-skip-permissions`, so every tool call, including shell commands,
+runs as the broker user on the host without confirmation.
+
+Update Home and both service definitions. Boot-managed hosts also need a
+System deployment. Finish active sessions before restarting the broker and
+daemon (see [Home-only deployment](../guix/home-only-deploy-guide.md)).
+Then sign in from a host terminal as the broker user:
+
+```sh
+cd ~
+paseo-antigravity-host login --no-browser
+paseo-antigravity-host models
+paseo provider diagnostic antigravity --json
+```
+
+Open the sign-in URL in a browser and enter the code at the CLI prompt.
+When the diagnostic reports `Status: Ready`, select **宿主 antigravity** for
+a new session. The broker runs the packaged `agy` with self-updates disabled.
+The daemon needs only the broker client. No Google credentials are mounted
+into the daemon container.
+
+For an app-managed daemon, put the `antigravity-cli` package's `bin` on its
+PATH and run `agy login` as the same user in the same environment. Build
+the package from the checkout root:
+
+```sh
+guix time-machine -C env/guix/channels-lock.scm -- build -L src/guix -L src/guile \
+  -e '(@ (uraj packages llm) antigravity-cli)'
+```
 
 ### Public and private configuration
 

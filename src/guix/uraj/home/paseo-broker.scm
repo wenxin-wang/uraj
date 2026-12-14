@@ -66,6 +66,7 @@ to a file name."
                   "--host-claude" #$(file-append claude-code "/bin/claude")
                   "--host-pi" #$(file-append pi-coding-agent "/bin/pi")
                   "--host-opencode" #$(file-append opencode-bin "/bin/opencode")
+                  "--host-antigravity" #$(file-append antigravity-cli "/bin/agy")
                   "--branch-gc" #$branch-gc-program
                   (if (and (pair? args) (string=? (car args) "serve"))
                       (cdr args) args))))))
@@ -102,6 +103,7 @@ to a file name."
                      ("pi" "daily" "paseo-pi-daily")
                      ("pi" "system" "paseo-pi-system")
                      ("pi" "host" "paseo-pi-host")
+                     ("antigravity" "host" "paseo-antigravity-host")
                      ;; Paseo's shared OpenCode server fits no project
                      ;; container.
                      ("opencode" "host" "paseo-opencode-host"))))))

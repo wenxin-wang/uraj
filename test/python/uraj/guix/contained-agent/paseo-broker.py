@@ -141,6 +141,37 @@ class TierValidation(unittest.TestCase):
                         dict(message, tier=tier), [root], root
                     )
 
+    def test_antigravity_is_host_only_and_models_is_a_probe(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            project = home / "src"
+            project.mkdir()
+            message = {
+                "version": 1,
+                "type": "start",
+                "provider": "antigravity",
+                "tier": "host",
+                "argv": ["models"],
+                "cwd": str(project),
+                "env": {"PASEO_AGENT_ID": "session"},
+            }
+            probe = broker.validate_start_request(message, [project], home)
+            self.assertIsNone(probe[4])
+            session = broker.validate_start_request(
+                dict(message, argv=["--input-format", "stream-json"]),
+                [project],
+                home,
+            )
+            self.assertEqual(session[2], project)
+            self.assertEqual(session[4], ("antigravity", "session"))
+            for tier in ("daily", "system"):
+                with self.subTest(tier=tier), self.assertRaises(ValueError):
+                    broker.validate_start_request(
+                        dict(message, tier=tier), [project], home
+                    )
+            with self.assertRaises(ValueError):
+                broker.validate_start_request(message, [], home)
+
     def test_opencode_runs_only_on_host_from_its_home(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
@@ -237,7 +268,7 @@ sys.exit(99)
         with self.host_binary.open("a") as script:
             script.write("""
 elif sys.argv[1:] == ['detached']:
-    root = Path(os.environ['TMPDIR'])
+    root = Path(os.environ['PASEO_EXECUTION_DIRECTORY'])
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
     first = os.fork()
     if first == 0:

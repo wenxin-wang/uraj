@@ -55,11 +55,12 @@ ENV = re.compile(
     r"GEMINI_API_KEY|OPENROUTER_API_KEY|PASEO_AGENT_ID|"
     r"PASEO_AGENT_CWD|TERM|COLORTERM|LANG|LC_.*|NO_COLOR|RUST_LOG)\Z"
 )
-PROVIDERS = ("codex", "claude", "pi", "opencode")
+PROVIDERS = ("codex", "claude", "pi", "opencode", "antigravity")
 TIERS = ("daily", "system", "host")
 # Paseo serves every workspace from one OpenCode server, started in its own
 # directory; no project container can hold it.
-HOST_ONLY_PROVIDERS = ("opencode",)
+# Antigravity uses the broker user's login and has no contained launcher.
+HOST_ONLY_PROVIDERS = ("opencode", "antigravity")
 OPENCODE_HOME = ".paseo/opencode-home"
 
 
@@ -359,7 +360,9 @@ def validate_start_request(message, roots, home):
     agent_id = env.get("PASEO_AGENT_ID", "")
     if len(agent_id) > 256:
         raise ValueError("invalid agent id")
-    probe = argv == ["--version"] or argv == ["auth", "status"]
+    probe = argv in (["--version"], ["auth", "status"]) or (
+        provider == "antigravity" and argv == ["models"]
+    )
     key = (provider, agent_id) if agent_id and not probe else None
     return provider, argv, cwd, env, key, tier
 
@@ -1153,6 +1156,7 @@ def main():
     server.add_argument("--host-claude")
     server.add_argument("--host-pi")
     server.add_argument("--host-opencode")
+    server.add_argument("--host-antigravity")
     server.add_argument("--branch-gc", help="host branch GC executable")
     server.add_argument(
         "--host-cgroup-root",
