@@ -31,6 +31,7 @@ PROVIDER_TIERS = {
     "claude": ("daily", "system", "host"),
     "pi": ("daily", "system", "host"),
     "opencode": ("host",),
+    "antigravity": ("host",),
 }
 
 
@@ -134,7 +135,7 @@ def activate(
         )
         for provider, tiers in PROVIDER_TIERS.items():
             host_only = tiers == ("host",)
-            if host_only:
+            if provider == "opencode":
                 # Migrate the former alias onto the built-in ID. OpenCode's
                 # shared server manager keeps the first client's command.
                 old = providers.pop(f"{provider}-host", {})
@@ -149,6 +150,8 @@ def activate(
                     else f"{provider}-{tier}"
                 )
                 entry = providers.setdefault(name, {})
+                if host_only:
+                    entry.setdefault("enabled", True)
                 entry.update(
                     {
                         "label": f"{TIER_LABELS[tier]} {provider}",

@@ -92,7 +92,7 @@ overrides:
         settings = json.loads(config.read_text())
         self.assertNotIn("must-not-appear", settings)
         providers = settings["agents"]["providers"]
-        self.assertEqual(len(providers), 10)
+        self.assertEqual(len(providers), 11)
         self.assertEqual(
             providers["codex"]["env"], {"PUBLIC": "yes", "BOTH": "private"}
         )
@@ -105,12 +105,15 @@ overrides:
                 self.assertTrue(
                     entry["command"][0].endswith(f"paseo-{agent}-{tier}")
                 )
-        self.assertTrue(providers["opencode"]["enabled"])
-        self.assertNotIn("extends", providers["opencode"])
-        self.assertEqual(providers["opencode"]["label"], "宿主 opencode")
-        self.assertTrue(
-            providers["opencode"]["command"][0].endswith("paseo-opencode-host")
-        )
+        for agent in ("opencode", "antigravity"):
+            entry = providers[agent]
+            self.assertTrue(entry["enabled"])
+            self.assertNotIn("extends", entry)
+            self.assertEqual(entry["label"], f"宿主 {agent}")
+            self.assertEqual(
+                entry["command"],
+                [str(self.home / f".guix-home/profile/bin/paseo-{agent}-host")],
+            )
         before = config.read_bytes(), config.stat().st_mtime_ns
         SERVICE.activate(
             self.home, public_config=public, private_config=private
@@ -190,6 +193,7 @@ overrides:
                         "pi-system",
                         "pi-host",
                         "opencode",
+                        "antigravity",
                     },
                 )
                 for agent in ("codex", "claude", "pi"):

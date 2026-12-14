@@ -153,11 +153,18 @@ keys for a linked worktree and another project.
 ## Execution tiers
 
 Provider clients now send `tier: daily|system|host` separately from
-`provider: claude|codex|pi|opencode`. Missing tier means daily for old clients;
+`provider: claude|codex|pi|opencode|antigravity`. Missing tier means daily for old clients;
 other values are rejected. `opencode` accepts only `host`: Paseo shares one
 OpenCode server across workspaces, started in `~/.paseo/opencode-home`. That
 directory is authorized as its cwd in addition to the usual roots; its client
-ignores `PASEO_AGENT_CWD` and its executions skip branch GC. The broker status includes each execution's tier. Provider/agent
+ignores `PASEO_AGENT_CWD` and its executions skip branch GC.
+
+`antigravity` also accepts only `host` and skips branch GC. It uses the normal
+project cwd rules and the broker user's Google login. The `models` probe can
+run alongside a session with the same agent ID. See the
+[login and permission notes](daemon-guide.md#google-antigravity-cli).
+
+The broker status includes each execution's tier. Provider/agent
 identity serializes replacements across tiers rather than allowing two copies
 of the same agent to overlap.
 
@@ -167,7 +174,8 @@ it currently adds no permissions. Existing project grants, including uraj's
 Guix daemon and system log access, still apply to both.
 
 Host requires a server-configured absolute `--host-codex`, `--host-claude`,
-`--host-pi` or `--host-opencode` binary. Guix supplies package paths, never PATH-resolved terminal overrides.
+`--host-pi`, `--host-opencode` or `--host-antigravity` binary. Guix supplies
+package paths, never PATH-resolved terminal overrides.
 It skips contained-agent and shared SSH preparation, retaining the broker's
 host user/mount/PID namespaces and normal HOME-backed agent settings. It still
 uses the broker's environment filtering and authorized cwd roots. It does not
