@@ -79,6 +79,7 @@
 
 | 术语 | 含义 | 代码里 |
 |---|---|---|
+| Google Antigravity CLI | Google 的命令行工具 `agy`，Paseo provider ID 为 `antigravity` | `(uraj packages llm)` 的 `antigravity-cli` |
 | Paseo daemon | `paseo daemon run`，管理会话的服务 | Shepherd 服务 `paseo` |
 | daemon 容器 | Paseo daemon 运行所在的 Guix 容器。不叫“Paseo 沙箱” | `src/guix/uraj/services/paseo.scm`、`src/guix/uraj/home/paseo.scm` |
 | 应用自管的 Paseo | 桌面应用自带 daemon，没有 broker | `%paseo-setup` 为 `#f` |

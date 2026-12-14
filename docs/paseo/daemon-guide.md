@@ -88,6 +88,25 @@ normal system temporary directory. Its temporary files are not placed in the
 broker's execution records directory or recursively removed on session exit;
 privileged host commands may leave files the broker user cannot remove.
 
+### Google Antigravity CLI
+
+The optional `antigravity-cli` package supplies `agy` with self-updates disabled.
+Build it from the checkout root:
+
+```sh
+guix time-machine -C env/guix/channels-lock.scm -- build -L src/guix -L src/guile \
+  -e '(@ (uraj packages llm) antigravity-cli)'
+```
+
+Paseo 0.15.4 runs Antigravity with `--dangerously-skip-permissions`. Every tool
+call runs with the daemon user's permissions without confirmation. The package
+is not installed in the daemon container or connected to the broker.
+
+For an app-managed daemon, include the package's `bin` in the daemon's PATH.
+Run `agy login` as the same user in the same environment, then check `agy models`
+and `paseo provider diagnostic antigravity --json`. Select Antigravity when
+creating a session only if full access is intended.
+
 ### Public and private configuration
 
 After the built-in defaults/migrations, activation applies two YAML layers:
