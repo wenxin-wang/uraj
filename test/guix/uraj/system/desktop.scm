@@ -1,5 +1,5 @@
 ;; Run with the pinned channels and -L src/guix -L src/guile.
-(use-modules (gnu) (gnu services) (gnu services base)
+(use-modules (gnu) (gnu services) (gnu services base) (gnu services shepherd)
              (gnu home) (gnu home services) (gnu home services shepherd)
              (gnu home services admin) (gnu services admin)
              (gnu services desktop) (gnu system pam) (guix gexp)
@@ -150,9 +150,51 @@
 
 (define (lookup services name)
   (find (lambda (s) (memq name (shepherd-service-provision s))) services))
-(test-assert "lappie has no system Paseo instance"
+(test-assert "lappie has no system v1 Paseo instance"
   (not (any (lambda (s) (eq? (service-kind s) paseo-service-type))
             (operating-system-user-services os))))
+(define os-shepherd-services
+  (shepherd-configuration-services
+   (service-value
+    (fold-services (operating-system-services os)
+                   #:target-type shepherd-root-service-type))))
+(test-assert "lappie runs paseo-host-v2 and one-shot pylon-boxes-autostart at boot"
+  (let* ((host-v2 (lookup os-shepherd-services 'paseo-host-v2))
+         (autostart (lookup os-shepherd-services 'pylon-boxes-autostart))
+         (host-start (and host-v2
+                          (object->string (gexp->approximate-sexp
+                                           (shepherd-service-start host-v2)))))
+         (auto-start (and autostart
+                          (object->string (gexp->approximate-sexp
+                                           (shepherd-service-start autostart))))))
+    (and host-v2
+         (shepherd-service-auto-start? host-v2)
+         (shepherd-service-respawn? host-v2)
+         (not (shepherd-service-one-shot? host-v2))
+         (equal? '(user-processes networking guix-daemon)
+                 (shepherd-service-requirement host-v2))
+         (string-contains host-start "\"paseo-host\" \"--listen\" \"127.0.0.1:6768\" \"run\"")
+         (string-contains host-start "(\"log-readers\")")
+         (string-contains host-start
+                          "PATH=/run/privileged/bin:/run/current-system/profile/bin")
+         autostart
+         (shepherd-service-auto-start? autostart)
+         (shepherd-service-one-shot? autostart)
+         (equal? '(paseo-host-v2 cgroups2-fs-owner)
+                 (shepherd-service-requirement autostart))
+         (string-contains auto-start
+                          "PATH=/run/privileged/bin:/run/current-system/profile/bin")
+         (string-contains auto-start "(\"cgroup\" \"video\" \"log-readers\")"))))
+(define iso-user-services
+  (with-environment-variables '(("TO_ISO" "1"))
+    (operating-system-user-services
+     (load (string-append (getcwd) "/env/guix/os/lappie.scm")))))
+(test-assert "lappie live ISO omits pylon v2 boot services"
+  (not (any (lambda (s)
+              (let ((kind (service-kind s)))
+                (and (service-type? kind)
+                     (memq (service-type-name kind) '(pylon-boxes pylon-logs)))))
+            iso-user-services)))
 (test-equal "desktop broker waits for keyring initialization"
   '(home-ready gnome-keyring-secrets)
   (shepherd-service-requirement (lookup home-services 'paseo-broker)))
