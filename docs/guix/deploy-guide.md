@@ -85,8 +85,9 @@ storie 还声明普通用户 `yy`，主目录为 `/home/yy`，属于 `users` 组
 `sudo herd start paseo-yy` 管理它。更新或回滚 yy 的 Home 时，先等任务空闲，停止
 `paseo-yy`，再以 yy 执行 Home 操作，最后启动服务并核对运行代际。服务启用自动
 重启，应用的 `paseo daemon stop` 会触发 Shepherd 重新拉起，不能用于维护停机。
-不依赖桌面会话的常驻用户服务统一由系统 Shepherd 以目标普通用户管理，随桌面登录
-起停的服务留在内嵌或独立的 Home Shepherd。
+`paseo-yy` 与下文 lappie 的 v2 服务均按
+[pylon 环境组合约定](https://github.com/wenxin-wang/pylon/blob/main/docs/resources/guix-environment-composition.md#跨主机的服务归属)
+由系统 Shepherd 以目标普通用户托管；随桌面会话起停的服务留在 Home Shepherd。
 
 ### hypie
 
@@ -102,14 +103,18 @@ daemon 和 store。
 
 lappie 没有远程部署声明，在本机执行 `uraj-system-reconfigure`。
 
-除内嵌桌面 Home 管理的 v1 `paseo` 外，lappie 还由系统 Shepherd 以 `wenxin:users`
-运行 pylon 的 v2 入口（见 `(uraj services pylon)`，Live ISO 不包含这两项服务）：
+除内嵌桌面 Home 管理的 v1 `paseo`（`127.0.0.1:6767`）外，lappie 还由系统 Shepherd
+以 `wenxin:users` 运行 pylon 的 v2 入口（见 `(uraj services pylon)`，Live ISO
+不包含这两项服务）：
 
 - `paseo-host-v2`（常驻）：准备 `0700` 的 `/run/pylon/<uid>`，再调用
-  `~/.local/state/pylon/profiles/box-host/bin/pylon paseo-host run`；日志写往
-  `/var/log/pylon/paseo-host-v2.log`（`log-readers` 组可直接读取）。
+  `~/.local/state/pylon/profiles/box-host/bin/pylon paseo-host --listen 127.0.0.1:6768 run`
+  （固定监听 `127.0.0.1:6768` 以与桌面 v1 并存，`~/.config/pylon/host.toml` 的
+  `[paseo].host` 须指向同一地址）；日志写往 `/var/log/pylon/paseo-host-v2.log`
+  （`log-readers` 组可直接读取）。
 - `pylon-boxes-autostart`（一次性，依赖 `paseo-host-v2` 和 `cgroups2-fs-owner`）：
-  带 `cgroup`、`video`、`log-readers` 附加组执行 `pylon box autostart`，按
+  带 `cgroup`、`video`、`log-readers` 附加组，且 `PATH` 将 `/run/privileged/bin`
+  置于 `/run/current-system/profile/bin` 之前，执行 `pylon box autostart`，按
   `~/.config/pylon/host.toml` 的 `[boxes].autostart` 开机恢复盒子；日志写往
   `/var/log/pylon/boxes-autostart.log`。
 

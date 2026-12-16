@@ -26,17 +26,23 @@
       (chown directory uid gid)
       (chmod directory #o700)))
 
-(define (pylon-box-services account)
+(define* (pylon-box-services account #:key (listen #f))
   "Return System Shepherd and log services running ACCOUNT's independently
 deployed pylon v2 host Paseo daemon and one-shot box autostart."
   (let* ((user (user-account-name account))
          (group (user-account-group account))
          (home (user-account-home-directory account))
          (pylon (string-append home "/.local/state/pylon/profiles/box-host/bin/pylon"))
+         (host-cmd (append (list pylon "paseo-host")
+                           (if listen (list "--listen" listen) '())
+                           '("run")))
+         ;; /run/privileged/bin must precede /run/current-system/profile/bin so
+         ;; rootless Podman finds setuid newuidmap/newgidmap rather than shadow's
+         ;; unprivileged copies in the system profile.
          (env (list (string-append "HOME=" home)
                     (string-append "USER=" user)
                     (string-append "LOGNAME=" user)
-                    "PATH=/run/current-system/profile/bin:/run/privileged/bin")))
+                    "PATH=/run/privileged/bin:/run/current-system/profile/bin")))
     (list
      (simple-service 'pylon-logs service-log-service-type
                      (list (service-log (name "pylon"))))
@@ -52,7 +58,7 @@ deployed pylon v2 host Paseo daemon and one-shot box autostart."
          #~(lambda args
              #$(ensure-pylon-runtime-gexp user)
              (apply (make-forkexec-constructor
-                     (list #$pylon "paseo-host" "run")
+                     '#$host-cmd
                      #:user #$user
                      #:group #$group
                      #:supplementary-groups '("log-readers")
