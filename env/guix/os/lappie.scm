@@ -64,6 +64,7 @@
              (srfi srfi-1)
              (guix gexp)
              (sops secrets)
+             (uraj services pylon)
              (uraj services strongswan)
              (uraj services storie-mounts)
              (uraj utils file path)
@@ -144,6 +145,7 @@
                    (guix-env-path "os/keys/storie-signing-key.pub"))))
            (if (getenv "TO_ISO") '()
                (append storie-mounts-services
+                       (pylon-box-services %main-user)
                        (host-sops-services
                         (append (map cdr %vpn-connections)
                                 %agent-secrets))

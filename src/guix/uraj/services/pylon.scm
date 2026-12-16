@@ -1,0 +1,85 @@
+;;; Boot-time Shepherd entry points for contained-agent-v2 host Paseo and boxes.
+(define-module (uraj services pylon)
+  #:use-module (gnu services)
+  #:use-module (gnu services shepherd)
+  #:use-module (gnu system accounts)
+  #:use-module (guix gexp)
+  #:use-module (uraj services logs)
+  #:export (pylon-box-services))
+
+(define (ensure-pylon-runtime-gexp user)
+  "Return a gexp that creates /run/pylon/<uid> owned by USER with mode 0700."
+  #~(let* ((account (getpwnam #$user))
+           (uid (passwd:uid account))
+           (gid (passwd:gid account))
+           (directory (string-append "/run/pylon/" (number->string uid))))
+      (unless (file-exists? "/run/pylon")
+        (mkdir "/run/pylon" #o755))
+      (unless (eq? 'directory (stat:type (lstat "/run/pylon")))
+        (error "Refusing non-directory /run/pylon"))
+      (chown "/run/pylon" 0 0)
+      (chmod "/run/pylon" #o755)
+      (unless (file-exists? directory)
+        (mkdir directory #o700))
+      (unless (eq? 'directory (stat:type (lstat directory)))
+        (error "Refusing non-directory runtime path" directory))
+      (chown directory uid gid)
+      (chmod directory #o700)))
+
+(define (pylon-box-services account)
+  "Return System Shepherd and log services running ACCOUNT's independently
+deployed pylon v2 host Paseo daemon and one-shot box autostart."
+  (let* ((user (user-account-name account))
+         (group (user-account-group account))
+         (home (user-account-home-directory account))
+         (pylon (string-append home "/.local/state/pylon/profiles/box-host/bin/pylon"))
+         (env (list (string-append "HOME=" home)
+                    (string-append "USER=" user)
+                    (string-append "LOGNAME=" user)
+                    "PATH=/run/current-system/profile/bin:/run/privileged/bin")))
+    (list
+     (simple-service 'pylon-logs service-log-service-type
+                     (list (service-log (name "pylon"))))
+     (simple-service
+      'pylon-boxes shepherd-root-service-type
+      (list
+       (shepherd-service
+        (provision '(paseo-host-v2))
+        (documentation "Run pylon's host Paseo daemon in bubblewrap.")
+        (requirement '(user-processes networking guix-daemon))
+        (respawn? #t)
+        (start
+         #~(lambda args
+             #$(ensure-pylon-runtime-gexp user)
+             (apply (make-forkexec-constructor
+                     (list #$pylon "paseo-host" "run")
+                     #:user #$user
+                     #:group #$group
+                     #:supplementary-groups '("log-readers")
+                     #:directory #$home
+                     #:file-creation-mask #o077
+                     #:environment-variables '#$env
+                     #:log-file "/var/log/pylon/paseo-host-v2.log")
+                    args)))
+        (stop #~(make-kill-destructor)))
+       (shepherd-service
+        (provision '(pylon-boxes-autostart))
+        (documentation "Start boxes listed in ~/.config/pylon/host.toml at boot.")
+        (requirement '(paseo-host-v2 cgroups2-fs-owner))
+        (one-shot? #t)
+        (modules '((shepherd service) (fibers channels) (ice-9 receive)))
+        (start
+         #~(lambda _
+             #$(ensure-pylon-runtime-gexp user)
+             (receive (pid reply)
+                 (start-command
+                  (list #$pylon "box" "autostart")
+                  #:user #$user
+                  #:group #$group
+                  #:supplementary-groups '("cgroup" "video" "log-readers")
+                  #:directory #$home
+                  #:file-creation-mask #o022
+                  #:environment-variables '#$env
+                  #:log-file "/var/log/pylon/boxes-autostart.log")
+               (zero? (get-message reply)))))
+        (stop #~(const #f))))))))
