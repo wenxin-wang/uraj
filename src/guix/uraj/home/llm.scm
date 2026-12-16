@@ -82,7 +82,7 @@ search paths.")))
 (define llm-agent-packages
   (append %agent-tool-packages
           (list browser-profile claude-code codex opencode-bin
-                pi-coding-agent)))
+                pi-coding-agent qoder-cli)))
 
 (define %agent-skills
   ;; For contained agents: browser tasks fork the host's logins.
