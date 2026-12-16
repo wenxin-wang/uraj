@@ -173,7 +173,8 @@
          (not (shepherd-service-one-shot? host-v2))
          (equal? '(user-processes networking guix-daemon)
                  (shepherd-service-requirement host-v2))
-         (string-contains host-start "127.0.0.1:6768")
+         (string-contains host-start "\"paseo-host\" \"--listen\" \"127.0.0.1:6768\" \"run\"")
+         (string-contains host-start "(\"log-readers\")")
          (string-contains host-start
                           "PATH=/run/privileged/bin:/run/current-system/profile/bin")
          autostart
@@ -183,8 +184,7 @@
                  (shepherd-service-requirement autostart))
          (string-contains auto-start
                           "PATH=/run/privileged/bin:/run/current-system/profile/bin")
-         (string-contains auto-start "cgroup")
-         (string-contains auto-start "video"))))
+         (string-contains auto-start "(\"cgroup\" \"video\" \"log-readers\")"))))
 (define iso-user-services
   (with-environment-variables '(("TO_ISO" "1"))
     (operating-system-user-services
