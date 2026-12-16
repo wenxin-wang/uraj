@@ -30,8 +30,6 @@
                 #:select ((claude-code . pantherx-claude-code)))
   #:use-module ((px packages tools)
                 #:select ((codex . pantherx-codex)))
-  #:use-module ((shika packages ai)
-                #:select ((opencode-bin . shika-opencode-bin)))
   #:export (agent-browser
             antigravity-cli
             browser-profile
@@ -41,7 +39,8 @@
             gh-git-credential
             opencode-bin
             pi-coding-agent
-            paseo))
+            paseo
+            qoder-cli))
 
 (define-public antigravity-cli
   (package
@@ -157,28 +156,86 @@ Client Protocol server.  This package disables the built-in updater.")
                   (rename-file (string-append bin "/" host)
                                (string-append bin "/codex-code-mode-host")))))))))))
 
-;;; Like the PantherX packages above, Shikanox's package builds the release
-;;; tarball with nonguix's binary-build-system, which has no 'configure phase
-;;; and leaves the build-directory root as the working directory, so
-;;; 'install-license-files' lists ".." to find the source directory; see
-;;; claude-code above for why the phase must go.
-;;;
-;;; Its wrapper also exports LD_LIBRARY_PATH with Guix's glibc, which leaks
-;;; into every shell OpenCode spawns; see (uraj packages chromium-binary).
-;;; The binary needs only libc, which its Guix ld.so finds unaided, so drop
-;;; the variable.
+;;; Standalone Bun executable from OpenCode's GitHub releases.  Patch only the
+;;; ELF interpreter without wrapping LD_LIBRARY_PATH, so child shells do not
+;;; inherit Guix's glibc path.
 (define-public opencode-bin
   (package
-    (inherit shika-opencode-bin)
+    (name "opencode-bin")
+    (version "2.5.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/anomalyco/opencode/releases/download/v"
+             version "/opencode-linux-x64.tar.gz"))
+       (sha256
+        (base32 "1vqx55j7p1kgp29d7bxgd57h8lk907ybbxd18bm9h731vsrrzys4"))))
+    (build-system copy-build-system)
+    (supported-systems '("x86_64-linux"))
     (arguments
-     (substitute-keyword-arguments (package-arguments shika-opencode-bin)
-       ((#:phases phases #~%standard-phases)
-        #~(modify-phases #$phases
-            (delete 'install-license-files)
-            (add-after 'patch-and-wrap 'drop-library-path
-              (lambda _
-                (substitute* (string-append #$output "/bin/opencode")
-                  (("^export LD_LIBRARY_PATH=.*$") ""))))))))))
+     (list
+      #:strip-binaries? #f
+      #:validate-runpath? #f
+      #:install-plan #~'(("opencode" "bin/opencode"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'install-license-files)
+          (add-after 'install 'patch-elf
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((bin (string-append #$output "/bin/opencode"))
+                    (ld (search-input-file inputs "/lib/ld-linux-x86-64.so.2")))
+                (chmod bin #o755)
+                (invoke "patchelf" "--set-interpreter" ld bin)
+                (invoke ld "--list" bin)))))))
+    (native-inputs (list patchelf))
+    (inputs (list glibc))
+    (home-page "https://opencode.ai")
+    (synopsis "Open-source AI coding agent for the terminal")
+    (description
+     "OpenCode is an open-source AI coding agent that runs in the terminal or
+as an HTTP/ACP server.  This package installs the official Linux executable.")
+    (license license:expat)))
+
+;;; Standalone Bun executable from Qoder's release bucket.  Patch only the ELF
+;;; interpreter so Bun's appended payload stays intact without LD_LIBRARY_PATH.
+(define-public qoder-cli
+  (package
+    (name "qoder-cli")
+    (version "1.1.113")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://qoder-ide.oss-accelerate.aliyuncs.com/qodercli/releases/"
+             version "/qodercli-linux-x64.tar.gz"))
+       (sha256
+        (base32 "05xkzqp5n1wa40hyp3wvzf4z1ph09ag6318y78gccdhmxkp3kbfr"))))
+    (build-system copy-build-system)
+    (supported-systems '("x86_64-linux"))
+    (arguments
+     (list
+      #:strip-binaries? #f
+      #:validate-runpath? #f
+      #:install-plan #~'(("qodercli" "bin/qodercli"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'install-license-files)
+          (add-after 'install 'patch-elf
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((bin (string-append #$output "/bin/qodercli"))
+                    (ld (search-input-file inputs "/lib/ld-linux-x86-64.so.2")))
+                (chmod bin #o755)
+                (invoke "patchelf" "--set-interpreter" ld bin)
+                (invoke ld "--list" bin)))))))
+    (native-inputs (list patchelf))
+    (inputs (list glibc))
+    (home-page "https://qoder.com")
+    (synopsis "Qoder AI coding agent for the terminal")
+    (description
+     "Qoder CLI runs Qoder interactively or as an Agent Client Protocol server.
+This package installs the official standalone Linux executable.")
+    (license (nonguix-license:nonfree "https://qoder.com"))))
 
 (define-public pi-coding-agent
   (package
