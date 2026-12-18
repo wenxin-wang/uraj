@@ -158,15 +158,19 @@
    (service-value
     (fold-services (operating-system-services os)
                    #:target-type shepherd-root-service-type))))
-(test-assert "lappie runs paseo-host-v2 and one-shot pylon-boxes-autostart at boot"
+(test-assert "lappie runs paseo-host-v2, pylon-boxes-autostart and pylon-auto-update at boot"
   (let* ((host-v2 (lookup os-shepherd-services 'paseo-host-v2))
          (autostart (lookup os-shepherd-services 'pylon-boxes-autostart))
+         (updater (lookup os-shepherd-services 'pylon-auto-update))
          (host-start (and host-v2
                           (object->string (gexp->approximate-sexp
                                            (shepherd-service-start host-v2)))))
          (auto-start (and autostart
                           (object->string (gexp->approximate-sexp
-                                           (shepherd-service-start autostart))))))
+                                           (shepherd-service-start autostart)))))
+         (update-start (and updater
+                            (object->string (gexp->approximate-sexp
+                                             (shepherd-service-start updater))))))
     (and host-v2
          (shepherd-service-auto-start? host-v2)
          (shepherd-service-respawn? host-v2)
@@ -184,7 +188,21 @@
                  (shepherd-service-requirement autostart))
          (string-contains auto-start
                           "PATH=/run/privileged/bin:/run/current-system/profile/bin")
-         (string-contains auto-start "(\"cgroup\" \"video\" \"log-readers\")"))))
+         (string-contains auto-start "(\"cgroup\" \"video\" \"log-readers\")")
+         updater
+         (shepherd-service-auto-start? updater)
+         (shepherd-service-respawn? updater)
+         (not (shepherd-service-one-shot? updater))
+         (equal? '(user-processes networking)
+                 (shepherd-service-requirement updater))
+         (string-contains update-start "\"auto-update\" \"run\"")
+         (string-contains update-start
+                          "/.local/state/pylon/profiles/box-host/bin:")
+         (string-contains update-start "/.guix-home/profile/bin:")
+         (string-contains update-start "SSL_CERT_FILE=")
+         (string-contains update-start "GIT_SSL_CAINFO=")
+         (string-contains update-start "(\"log-readers\")")
+         (string-contains update-start "/var/log/pylon/auto-update.log"))))
 (define iso-user-services
   (with-environment-variables '(("TO_ISO" "1"))
     (operating-system-user-services

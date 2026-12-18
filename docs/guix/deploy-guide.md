@@ -105,7 +105,7 @@ lappie 没有远程部署声明，在本机执行 `uraj-system-reconfigure`。
 
 除内嵌桌面 Home 管理的 v1 `paseo`（`127.0.0.1:6767`）外，lappie 还由系统 Shepherd
 以 `wenxin:users` 运行 pylon 的 v2 入口（见 `(uraj services pylon)`，Live ISO
-不包含这两项服务）：
+不包含这三项服务）：
 
 - `paseo-host-v2`（常驻）：准备 `0700` 的 `/run/pylon/<uid>`，再调用
   `~/.local/state/pylon/profiles/box-host/bin/pylon paseo-host --listen 127.0.0.1:6768 run`
@@ -117,13 +117,20 @@ lappie 没有远程部署声明，在本机执行 `uraj-system-reconfigure`。
   置于 `/run/current-system/profile/bin` 之前，执行 `pylon box autostart`，按
   `~/.config/pylon/host.toml` 的 `[boxes].autostart` 开机恢复盒子；日志写往
   `/var/log/pylon/boxes-autostart.log`。
+- `pylon-auto-update`（常驻，依赖 `user-processes` 和 `networking`）：
+  执行 `~/.local/state/pylon/profiles/box-host/bin/pylon auto-update run`，每 5 分钟更新
+  `~/.local/share/pylon/main` 受管检出并同步 agent-policy；不读写 `~/src/pylon`，不重建
+  或切换 profile，也不重启服务。`PATH` 包含 `box-host` profile 和
+  `~/.guix-home/profile/bin`（提供 `gh`），并显式使用 profile 中的 CA 证书；需要
+  `wenxin` 已有非交互 `gh` 认证和 `gh auth setup-git`。日志写往
+  `/var/log/pylon/auto-update.log`。
 
 系统构建不打包 pylon 的宿/盒双 profile；部署前须按
 [pylon boxes 文档](https://github.com/wenxin-wang/pylon/blob/main/docs/boxes.md#无桌面登录时启动)
 安装 `~/.local/state/pylon/profiles/box-host`（及盒内 `box-guest`）并准备
 `~/.local/state/pylon/paseo-host/config.json`。日常启停单个盒子直接以 `wenxin`
-执行 `pylon box start/stop <盒子名>`，无须重跑系统服务；维护主机 daemon 用
-`sudo herd status/stop/start paseo-host-v2`。
+执行 `pylon box start/stop <盒子名>`，无须重跑系统服务；维护主机 daemon 和自动更新用
+`sudo herd status/stop/start paseo-host-v2`、`sudo herd status/stop/start pylon-auto-update`。
 
 ## 首次启用
 
