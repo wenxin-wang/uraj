@@ -10,6 +10,7 @@
              (uraj home niri)
              (uraj home paseo)
              (uraj services paseo)
+             (uraj services pylon)
              (uraj common context)
              (uraj packages elogind)
              (uraj packages window-managers)
@@ -170,7 +171,10 @@
                                            (shepherd-service-start autostart)))))
          (update-start (and updater
                             (object->string (gexp->approximate-sexp
-                                             (shepherd-service-start updater))))))
+                                             (shepherd-service-start updater)))))
+         (update-stop (and updater
+                           (object->string (gexp->approximate-sexp
+                                            (shepherd-service-stop updater))))))
     (and host-v2
          (shepherd-service-auto-start? host-v2)
          (shepherd-service-respawn? host-v2)
@@ -193,16 +197,37 @@
          (shepherd-service-auto-start? updater)
          (shepherd-service-respawn? updater)
          (not (shepherd-service-one-shot? updater))
-         (equal? '(user-processes networking)
+         (equal? '(user-processes networking guix-home-wenxin)
                  (shepherd-service-requirement updater))
-         (string-contains update-start "\"auto-update\" \"run\"")
+         (string-contains auto-start "boxes-autostart.done")
+         (string-contains auto-start "dynamic-wind")
+         (string-contains update-start "#:user \"wenxin\"")
+         (string-contains update-start "#:group \"users\"")
+         (string-contains update-start "#:directory \"/home/wenxin\"")
+         (string-contains update-start "#:file-creation-mask 63")
          (string-contains update-start
-                          "/.local/state/pylon/profiles/box-host/bin:")
-         (string-contains update-start "/.guix-home/profile/bin:")
-         (string-contains update-start "SSL_CERT_FILE=")
-         (string-contains update-start "GIT_SSL_CAINFO=")
+                          "PATH=/home/wenxin/.local/state/pylon/profiles/box-host/bin:/home/wenxin/.guix-home/profile/bin:/run/current-system/profile/bin")
+         (string-contains update-start
+                          "SSL_CERT_DIR=/home/wenxin/.local/state/pylon/profiles/box-host/etc/ssl/certs")
+         (string-contains update-start
+                          "SSL_CERT_FILE=/home/wenxin/.local/state/pylon/profiles/box-host/etc/ssl/certs/ca-certificates.crt")
+         (string-contains update-start
+                          "GIT_SSL_CAINFO=/home/wenxin/.local/state/pylon/profiles/box-host/etc/ssl/certs/ca-certificates.crt")
          (string-contains update-start "(\"log-readers\")")
-         (string-contains update-start "/var/log/pylon/auto-update.log"))))
+         (string-contains update-start "/var/log/pylon/auto-update.log")
+         (string-contains update-stop "make-kill-destructor")
+         (string-contains update-stop "#:grace-period 450"))))
+(test-assert "pylon auto-update waits for box autostart before its first cycle"
+  (let ((launch
+         (object->string
+          (gexp->approximate-sexp
+           ((@@ (uraj services pylon) auto-update-wait-gexp)
+            "/home/wenxin/.local/state/pylon/profiles/box-host/bin/pylon"
+            "wenxin")))))
+    (and (string-contains launch "boxes-autostart.done")
+         (string-contains launch "(remaining 300)")
+         (string-contains launch "execl")
+         (string-contains launch "\"auto-update\" \"run\""))))
 (define iso-user-services
   (with-environment-variables '(("TO_ISO" "1"))
     (operating-system-user-services

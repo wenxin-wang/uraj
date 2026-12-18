@@ -26,6 +26,31 @@
       (chown directory uid gid)
       (chmod directory #o700)))
 
+(define pylon-update-autostart-wait-seconds 300)
+;; fast_forward defers SIGTERM across up to seven 60-second Git operations.
+(define pylon-update-stop-grace-period 450)
+
+(define (pylon-autostart-marker-gexp user)
+  "Return a gexp for USER's per-boot box autostart completion marker."
+  #~(let* ((account (getpwnam #$user))
+           (uid (passwd:uid account)))
+      (string-append "/run/pylon/" (number->string uid)
+                     "/boxes-autostart.done")))
+
+(define (auto-update-wait-gexp pylon user)
+  "Return a gexp that waits for USER's boot autostart attempt, then execs PYLON."
+  #~(begin
+      (let* ((marker #$(pylon-autostart-marker-gexp user)))
+        (let loop ((remaining #$pylon-update-autostart-wait-seconds))
+          (unless (or (file-exists? marker) (zero? remaining))
+            (sleep 1)
+            (loop (- remaining 1)))))
+      (execl #$pylon "pylon" "auto-update" "run")))
+
+(define (auto-update-program pylon user)
+  (program-file "pylon-auto-update"
+                (auto-update-wait-gexp pylon user)))
+
 (define* (pylon-box-services account #:key (listen #f))
   "Return System Shepherd and log services running ACCOUNT's independently
 deployed pylon v2 host Paseo daemon, one-shot box autostart and periodic
@@ -39,7 +64,6 @@ host auto-update."
          (host-cmd (append (list pylon "paseo-host")
                            (if listen (list "--listen" listen) '())
                            '("run")))
-         (auto-cmd (list pylon "auto-update" "run"))
          ;; /run/privileged/bin must precede /run/current-system/profile/bin so
          ;; rootless Podman finds setuid newuidmap/newgidmap rather than shadow's
          ;; unprivileged copies in the system profile.
@@ -92,28 +116,40 @@ host auto-update."
         (start
          #~(lambda _
              #$(ensure-pylon-runtime-gexp user)
-             (receive (pid reply)
-                 (start-command
-                  (list #$pylon "box" "autostart")
-                  #:user #$user
-                  #:group #$group
-                  #:supplementary-groups '("cgroup" "video" "log-readers")
-                  #:directory #$home
-                  #:file-creation-mask #o022
-                  #:environment-variables '#$env
-                  #:log-file "/var/log/pylon/boxes-autostart.log")
-               (zero? (get-message reply)))))
+             (let ((marker #$(pylon-autostart-marker-gexp user)))
+               (dynamic-wind
+                 (lambda ()
+                   (when (file-exists? marker)
+                     (delete-file marker)))
+                 (lambda ()
+                   (receive (pid reply)
+                       (start-command
+                        (list #$pylon "box" "autostart")
+                        #:user #$user
+                        #:group #$group
+                        #:supplementary-groups '("cgroup" "video" "log-readers")
+                        #:directory #$home
+                        #:file-creation-mask #o022
+                        #:environment-variables '#$env
+                        #:log-file "/var/log/pylon/boxes-autostart.log")
+                     (zero? (get-message reply))))
+                 (lambda ()
+                   (call-with-output-file marker
+                     (lambda (port)
+                       (display "completed\n" port)))
+                   (chmod marker #o644))))))
         (stop #~(const #f)))
        (shepherd-service
         (provision '(pylon-auto-update))
         (documentation "Refresh the managed pylon checkout and agent policy every five minutes.")
-        (requirement '(user-processes networking))
+        (requirement (list 'user-processes 'networking
+                           (string->symbol (string-append "guix-home-" user))))
         (respawn? #t)
         (start
          #~(lambda args
              #$(ensure-pylon-runtime-gexp user)
              (apply (make-forkexec-constructor
-                     '#$auto-cmd
+                     (list #$(auto-update-program pylon user))
                      #:user #$user
                      #:group #$group
                      #:supplementary-groups '("log-readers")
@@ -122,4 +158,5 @@ host auto-update."
                      #:environment-variables '#$auto-env
                      #:log-file "/var/log/pylon/auto-update.log")
                     args)))
-        (stop #~(make-kill-destructor))))))))
+        (stop #~(make-kill-destructor
+                 #:grace-period #$pylon-update-stop-grace-period))))))))
