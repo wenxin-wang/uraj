@@ -123,11 +123,11 @@ lappie 没有远程部署声明，在本机执行 `uraj-system-reconfigure`。
   `~/.local/share/pylon/main` 受管检出并同步 agent-policy；不读写 `~/src/pylon`，不重建
   或切换 profile，也不重启服务。启动后先等待 `pylon-boxes-autostart` 尝试结束（最长
   5 分钟），避免与开机盒子启动争锁，自启失败也会继续更新；停机时给受保护的 Git 写入
-  留出 450 秒宽限，避免 SIGKILL 留下 Git 锁。`PATH` 包含 `box-host` profile 和
+  留出 540 秒宽限，避免 SIGKILL 留下 Git 锁。`PATH` 包含 `box-host` profile 和
   `~/.guix-home/profile/bin`（提供 `gh`），并显式使用 profile 中的 CA 证书；需要
   `wenxin` 已有脱离桌面会话（没有 `DBUS_SESSION_BUS_ADDRESS`）也可用的文件型 `gh`
-  登录（例如 `~/.config/gh/hosts.yml` 或专用 `GH_CONFIG_DIR`，只存在桌面 keyring
-  中时服务读不到）和 `gh auth setup-git`。`gh auth setup-git` 写入的 helper 不应
+  登录（例如 `~/.config/gh/hosts.yml`，只存在桌面 keyring 中时服务读不到）和
+  `gh auth setup-git`。`gh auth setup-git` 写入的 helper 不应
   依赖可能被 GC 的旧 store 路径；Home 升级后失效可重新执行，或改为
   `!gh auth git-credential` 按 `PATH` 查找，见 pylon 的
   [GitHub 凭据说明](https://github.com/wenxin-wang/pylon/blob/main/docs/boxes/github-credentials-guide.md)。

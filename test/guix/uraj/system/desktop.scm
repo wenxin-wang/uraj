@@ -199,8 +199,9 @@
          (not (shepherd-service-one-shot? updater))
          (equal? '(user-processes networking guix-home-wenxin)
                  (shepherd-service-requirement updater))
-         (string-contains auto-start "boxes-autostart.done")
-         (string-contains auto-start "dynamic-wind")
+         (string-contains auto-start "/run/pylon/boxes-autostart-")
+         (string-contains auto-start "(catch #t")
+         (not (string-contains auto-start "dynamic-wind"))
          (string-contains update-start "#:user \"wenxin\"")
          (string-contains update-start "#:group \"users\"")
          (string-contains update-start "#:directory \"/home/wenxin\"")
@@ -216,7 +217,7 @@
          (string-contains update-start "(\"log-readers\")")
          (string-contains update-start "/var/log/pylon/auto-update.log")
          (string-contains update-stop "make-kill-destructor")
-         (string-contains update-stop "#:grace-period 450"))))
+         (string-contains update-stop "#:grace-period 540"))))
 (test-assert "pylon auto-update waits for box autostart before its first cycle"
   (let ((launch
          (object->string
@@ -224,7 +225,7 @@
            ((@@ (uraj services pylon) auto-update-wait-gexp)
             "/home/wenxin/.local/state/pylon/profiles/box-host/bin/pylon"
             "wenxin")))))
-    (and (string-contains launch "boxes-autostart.done")
+    (and (string-contains launch "/run/pylon/boxes-autostart-")
          (string-contains launch "(remaining 300)")
          (string-contains launch "execl")
          (string-contains launch "\"auto-update\" \"run\""))))

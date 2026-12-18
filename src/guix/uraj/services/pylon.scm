@@ -27,15 +27,17 @@
       (chmod directory #o700)))
 
 (define pylon-update-autostart-wait-seconds 300)
-;; fast_forward defers SIGTERM across up to seven 60-second Git operations.
-(define pylon-update-stop-grace-period 450)
+;; fast_forward defers SIGTERM across up to eight 60-second Git operations
+;; on recovery paths, plus cleanup margin.
+(define pylon-update-stop-grace-period 540)
 
 (define (pylon-autostart-marker-gexp user)
-  "Return a gexp for USER's per-boot box autostart completion marker."
+  "Return a gexp for USER's per-boot box autostart completion marker.
+The marker lives in root-owned /run/pylon so USER cannot replace it."
   #~(let* ((account (getpwnam #$user))
            (uid (passwd:uid account)))
-      (string-append "/run/pylon/" (number->string uid)
-                     "/boxes-autostart.done")))
+      (string-append "/run/pylon/boxes-autostart-"
+                     (number->string uid) ".done")))
 
 (define (auto-update-wait-gexp pylon user)
   "Return a gexp that waits for USER's boot autostart attempt, then execs PYLON."
@@ -117,10 +119,16 @@ host auto-update."
          #~(lambda _
              #$(ensure-pylon-runtime-gexp user)
              (let ((marker #$(pylon-autostart-marker-gexp user)))
-               (dynamic-wind
-                 (lambda ()
-                   (when (file-exists? marker)
-                     (delete-file marker)))
+               (define (mark-done)
+                 (call-with-output-file marker
+                   (lambda (port)
+                     (display "completed\n" port)))
+                 (chmod marker #o644))
+               (when (file-exists? marker)
+                 (delete-file marker))
+               ;; get-message suspends this fiber until autostart exits.  Do not
+               ;; use dynamic-wind: fibers run its exit guard on suspension.
+               (catch #t
                  (lambda ()
                    (receive (pid reply)
                        (start-command
@@ -132,12 +140,12 @@ host auto-update."
                         #:file-creation-mask #o022
                         #:environment-variables '#$env
                         #:log-file "/var/log/pylon/boxes-autostart.log")
-                     (zero? (get-message reply))))
-                 (lambda ()
-                   (call-with-output-file marker
-                     (lambda (port)
-                       (display "completed\n" port)))
-                   (chmod marker #o644))))))
+                     (let ((ok (zero? (get-message reply))))
+                       (mark-done)
+                       ok)))
+                 (lambda _
+                   (mark-done)
+                   #f)))))
         (stop #~(const #f)))
        (shepherd-service
         (provision '(pylon-auto-update))
