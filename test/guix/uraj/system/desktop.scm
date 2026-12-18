@@ -10,6 +10,7 @@
              (uraj home niri)
              (uraj home paseo)
              (uraj services paseo)
+             (uraj services pylon)
              (uraj common context)
              (uraj packages elogind)
              (uraj packages window-managers)
@@ -158,15 +159,22 @@
    (service-value
     (fold-services (operating-system-services os)
                    #:target-type shepherd-root-service-type))))
-(test-assert "lappie runs paseo-host-v2 and one-shot pylon-boxes-autostart at boot"
+(test-assert "lappie runs paseo-host-v2, pylon-boxes-autostart and pylon-auto-update at boot"
   (let* ((host-v2 (lookup os-shepherd-services 'paseo-host-v2))
          (autostart (lookup os-shepherd-services 'pylon-boxes-autostart))
+         (updater (lookup os-shepherd-services 'pylon-auto-update))
          (host-start (and host-v2
                           (object->string (gexp->approximate-sexp
                                            (shepherd-service-start host-v2)))))
          (auto-start (and autostart
                           (object->string (gexp->approximate-sexp
-                                           (shepherd-service-start autostart))))))
+                                           (shepherd-service-start autostart)))))
+         (update-start (and updater
+                            (object->string (gexp->approximate-sexp
+                                             (shepherd-service-start updater)))))
+         (update-stop (and updater
+                           (object->string (gexp->approximate-sexp
+                                            (shepherd-service-stop updater))))))
     (and host-v2
          (shepherd-service-auto-start? host-v2)
          (shepherd-service-respawn? host-v2)
@@ -184,7 +192,43 @@
                  (shepherd-service-requirement autostart))
          (string-contains auto-start
                           "PATH=/run/privileged/bin:/run/current-system/profile/bin")
-         (string-contains auto-start "(\"cgroup\" \"video\" \"log-readers\")"))))
+         (string-contains auto-start "(\"cgroup\" \"video\" \"log-readers\")")
+         updater
+         (shepherd-service-auto-start? updater)
+         (shepherd-service-respawn? updater)
+         (not (shepherd-service-one-shot? updater))
+         (equal? '(user-processes networking guix-home-wenxin)
+                 (shepherd-service-requirement updater))
+         (string-contains auto-start "/run/pylon/boxes-autostart-")
+         (string-contains auto-start "(catch #t")
+         (not (string-contains auto-start "dynamic-wind"))
+         (string-contains update-start "#:user \"wenxin\"")
+         (string-contains update-start "#:group \"users\"")
+         (string-contains update-start "#:directory \"/home/wenxin\"")
+         (string-contains update-start "#:file-creation-mask 63")
+         (string-contains update-start
+                          "PATH=/home/wenxin/.local/state/pylon/profiles/box-host/bin:/home/wenxin/.guix-home/profile/bin:/run/current-system/profile/bin")
+         (string-contains update-start
+                          "SSL_CERT_DIR=/home/wenxin/.local/state/pylon/profiles/box-host/etc/ssl/certs")
+         (string-contains update-start
+                          "SSL_CERT_FILE=/home/wenxin/.local/state/pylon/profiles/box-host/etc/ssl/certs/ca-certificates.crt")
+         (string-contains update-start
+                          "GIT_SSL_CAINFO=/home/wenxin/.local/state/pylon/profiles/box-host/etc/ssl/certs/ca-certificates.crt")
+         (string-contains update-start "(\"log-readers\")")
+         (string-contains update-start "/var/log/pylon/auto-update.log")
+         (string-contains update-stop "make-kill-destructor")
+         (string-contains update-stop "#:grace-period 540"))))
+(test-assert "pylon auto-update waits for box autostart before its first cycle"
+  (let ((launch
+         (object->string
+          (gexp->approximate-sexp
+           ((@@ (uraj services pylon) auto-update-wait-gexp)
+            "/home/wenxin/.local/state/pylon/profiles/box-host/bin/pylon"
+            "wenxin")))))
+    (and (string-contains launch "/run/pylon/boxes-autostart-")
+         (string-contains launch "(remaining 300)")
+         (string-contains launch "execl")
+         (string-contains launch "\"auto-update\" \"run\""))))
 (define iso-user-services
   (with-environment-variables '(("TO_ISO" "1"))
     (operating-system-user-services
