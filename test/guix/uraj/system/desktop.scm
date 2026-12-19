@@ -159,6 +159,19 @@
    (service-value
     (fold-services (operating-system-services os)
                    #:target-type shepherd-root-service-type))))
+(test-assert "lappie starts one host SSH listener for wenxin before box autostart"
+  (let ((listeners (filter (lambda (s)
+                             (memq 'pylon-host-ssh (shepherd-service-provision s)))
+                           os-shepherd-services)))
+    (and (= 1 (length listeners))
+         (shepherd-service-auto-start? (car listeners))
+         (let ((start (object->string
+                       (gexp->approximate-sexp (shepherd-service-start (car listeners))))))
+           (and (string-contains start "(getpwnam \"wenxin\")")
+                (string-contains start "(getgrnam \"users\")")
+                (string-contains start "/run/pylon-host-ssh-1000")
+                (string-contains start "/home/wenxin/.local/state/pylon/profiles/box-host/bin/pylon")
+                (string-contains start "\"ssh-session\""))))))
 (test-assert "lappie runs paseo-host-v2, pylon-boxes-autostart and pylon-auto-update at boot"
   (let* ((host-v2 (lookup os-shepherd-services 'paseo-host-v2))
          (autostart (lookup os-shepherd-services 'pylon-boxes-autostart))
@@ -188,7 +201,7 @@
          autostart
          (shepherd-service-auto-start? autostart)
          (shepherd-service-one-shot? autostart)
-         (equal? '(paseo-host-v2 cgroups2-fs-owner)
+         (equal? '(paseo-host-v2 cgroups2-fs-owner pylon-host-ssh)
                  (shepherd-service-requirement autostart))
          (string-contains auto-start
                           "PATH=/run/privileged/bin:/run/current-system/profile/bin")

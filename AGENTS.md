@@ -24,6 +24,7 @@ Emacs 配置。主要由 agent 开发，人在 GitHub 上审阅和合并。
 | 目录 | 放什么 |
 |---|---|
 | `src/<lang>/uraj/...` | 代码。`<lang>` 为 `c`、`guile`、`guix`、`python`。 |
+| `src/guix/pylon/services/host-ssh.scm` | `guix` 模块指向 pylon 子模块的符号链接。求值或测试 lappie 前先[同步子模块](docs/guix/deploy-guide.md#lappie)。 |
 | `test/<lang>/uraj/...` | 测试，和 `src` 路径一一对应。 |
 | `scripts/` | 薄入口、开发工具和被 Guix 打包进部署的运行时资源（skill、插件）。 |
 | `env/` | 部署配置：`guix/`（channels、`os/` 主机配置）、`dotfiles/`、`emacs/`、`docker/` 等。 |

@@ -17,22 +17,24 @@ implicitly. `TO_ISO` cannot be combined with the Home target.
 
 ## Build and activate
 
-On the target host, as the account owning the embedded Home (`wenxin`), run
-without sudo:
+On lappie, [initialize the pylon submodule](deploy-guide.md#lappie) in the
+selected checkout first. Evaluating the embedded Home also loads the System
+service definitions.
+
+On the target host, run as the account owning the embedded Home (`wenxin`)
+without sudo. From the root of the selected checkout, preview the changes
+first. To activate them, use the same configuration path without `--dry-run`.
+On hypie, replace `lappie.scm` with `hypie.scm` in both commands.
 
 ```sh
-uraj-home-reconfigure
+uraj-home-reconfigure env/guix/os/lappie.scm --dry-run
+uraj-home-reconfigure env/guix/os/lappie.scm
 ```
 
-Without a configuration argument it uses `env/guix/os/$(hostname).scm` when
-that file exists, otherwise the foreign-distro `env/guix/os/home.scm`. The
-underlying Maak task sets `OS_DEPLOY_TARGET=home` for the Guix subprocess
-only. Extra arguments are passed to Guix, for example to build first without
-activating anything:
-
-```sh
-uraj-home-reconfigure ~/src/uraj/env/guix/os/lappie.scm --dry-run
-```
+With no arguments, `uraj-home-reconfigure` always uses `~/src/uraj`, even
+when run from another worktree. It selects `env/guix/os/$(hostname).scm`
+there if present and falls back to `env/guix/os/home.scm` otherwise.
+The Maak task sets `OS_DEPLOY_TARGET=home` for the Guix subprocess only.
 
 The equivalent direct command is in the
 [command quick reference](deploy-guide.md#命令速查). Keep the environment
@@ -59,8 +61,9 @@ Existing shells and running services may retain their previous environment or
 loaded definitions. Do not assume activation restarts everything, or that a
 simple restart necessarily reloads a changed Shepherd definition. In particular:
 
-- lappie's Paseo stack is user-managed; changes to its running definitions may
-  require explicit reload/restart after Home activation.
+- On lappie, the desktop Paseo instance may need a reload or restart after
+  Home activation. The v2 host daemon and SSH listener use System Shepherd
+  and require a System deployment to change their definitions.
 - hypie's Paseo stack is system-managed. Home-only deployment updates its Home
   configuration but **does not replace the system daemon/broker definitions**.
   Use a System deployment for those.

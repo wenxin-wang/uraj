@@ -145,7 +145,8 @@
                    (guix-env-path "os/keys/storie-signing-key.pub"))))
            (if (getenv "TO_ISO") '()
                (append storie-mounts-services
-                       (pylon-box-services %main-user #:listen "127.0.0.1:6768")
+                       (pylon-box-services %main-user 1000
+                                           #:listen "127.0.0.1:6768")
                        (host-sops-services
                         (append (map cdr %vpn-connections)
                                 %agent-secrets))
