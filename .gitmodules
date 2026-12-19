@@ -1,3 +1,6 @@
 [submodule "env/guix/channels/guix"]
 	path = env/guix/channels/guix
 	url = ssh://git@codeberg.org/wenxinwang/guix.git
+[submodule "env/guix/channels/pylon"]
+	path = env/guix/channels/pylon
+	url = https://github.com/wenxin-wang/pylon.git

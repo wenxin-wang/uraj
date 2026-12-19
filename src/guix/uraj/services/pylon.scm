@@ -4,6 +4,7 @@
   #:use-module (gnu services shepherd)
   #:use-module (gnu system accounts)
   #:use-module (guix gexp)
+  #:autoload (pylon services host-ssh) (pylon-host-ssh-shepherd-service)
   #:use-module (uraj services logs)
   #:export (pylon-box-services))
 
@@ -53,10 +54,11 @@ The marker lives in root-owned /run/pylon so USER cannot replace it."
   (program-file "pylon-auto-update"
                 (auto-update-wait-gexp pylon user)))
 
-(define* (pylon-box-services account #:key (listen #f))
+(define* (pylon-box-services account host-ssh-uid #:key (listen #f))
   "Return System Shepherd and log services running ACCOUNT's independently
-deployed pylon v2 host Paseo daemon, one-shot box autostart and periodic
-host auto-update."
+deployed pylon v2 host Paseo daemon, host SSH listener, one-shot box
+autostart and periodic host auto-update.  The listener checks ACCOUNT's
+actual UID against HOST-SSH-UID at startup."
   (let* ((user (user-account-name account))
          (group (user-account-group account))
          (home (user-account-home-directory account))
@@ -90,6 +92,7 @@ host auto-update."
      (simple-service
       'pylon-boxes shepherd-root-service-type
       (list
+       (pylon-host-ssh-shepherd-service user host-ssh-uid group home)
        (shepherd-service
         (provision '(paseo-host-v2))
         (documentation "Run pylon's host Paseo daemon in bubblewrap.")
@@ -112,7 +115,7 @@ host auto-update."
        (shepherd-service
         (provision '(pylon-boxes-autostart))
         (documentation "Start boxes listed in ~/.config/pylon/host.toml at boot.")
-        (requirement '(paseo-host-v2 cgroups2-fs-owner))
+        (requirement '(paseo-host-v2 cgroups2-fs-owner pylon-host-ssh))
         (one-shot? #t)
         (modules '((shepherd service) (fibers channels) (ice-9 receive)))
         (start

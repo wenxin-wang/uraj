@@ -101,19 +101,35 @@ daemon 和 store。
 
 ### lappie
 
-lappie 没有远程部署声明，在本机执行 `uraj-system-reconfigure`。
+lappie 没有远程部署声明。在本机重配 System 或从 `lappie.scm` 重配 Home 前，
+先在所用的 uraj 工作树根目录同步 pylon 子模块。首次检出和子模块版本变化后都要执行。
+
+```sh
+git submodule update --init -- env/guix/channels/pylon
+```
+
+系统配置通过 `src/guix/pylon/services/host-ssh.scm` 符号链接加载子模块中锁定的
+服务定义。先用 `id wenxin` 核对 UID 为 `1000`、主组为 `users`，再按下文准备
+profile，最后在本机执行 `uraj-system-reconfigure`。
 
 除内嵌桌面 Home 管理的 v1 `paseo`（`127.0.0.1:6767`）外，lappie 还由系统 Shepherd
 以 `wenxin:users` 运行 pylon 的 v2 入口（见 `(uraj services pylon)`，Live ISO
-不包含这三项服务）：
+不包含这四项服务）：
 
 - `paseo-host-v2`（常驻）：准备 `0700` 的 `/run/pylon/<uid>`，再调用
   `~/.local/state/pylon/profiles/box-host/bin/pylon paseo-host --listen 127.0.0.1:6768 run`
   （固定监听 `127.0.0.1:6768` 以与桌面 v1 并存，`~/.config/pylon/host.toml` 的
   `[paseo].host` 须指向同一地址）；日志写往 `/var/log/pylon/paseo-host-v2.log`
   （`log-readers` 组可直接读取）。
-- `pylon-boxes-autostart`（一次性，依赖 `paseo-host-v2` 和 `cgroups2-fs-owner`）：
-  带 `cgroup`、`video`、`log-readers` 附加组，且 `PATH` 将 `/run/privileged/bin`
+- `pylon-host-ssh`（常驻）：系统 Shepherd 监听 `/run/pylon-host-ssh-1000/host.sock`，
+  每次连接以 `wenxin:users` 和该账号的附加组执行 `pylon box ssh-session`。
+  服务不开放 TCP 端口。用 `sudo herd status pylon-host-ssh` 核对监听状态，
+  用 `stat -c '%U %a' /run/pylon-host-ssh-1000/host.sock` 核对输出为 `wenxin 600`。
+  特权盒子仍须人在盒外单独授权，授权后可读写该账号的文件并管理其他盒子。
+  授权、登录验证和撤权见 [pylon 登录手册](https://github.com/wenxin-wang/pylon/blob/main/docs/boxes/host-ssh-guide.md)。
+- `pylon-boxes-autostart`（一次性）：等待 `paseo-host-v2`、`cgroups2-fs-owner` 和
+  `pylon-host-ssh` 就绪，确保开盒时已有登录 socket。监听服务启动失败会阻止所有盒子自启。
+  启动时带 `cgroup`、`video`、`log-readers` 附加组，且 `PATH` 将 `/run/privileged/bin`
   置于 `/run/current-system/profile/bin` 之前，执行 `pylon box autostart`，按
   `~/.config/pylon/host.toml` 的 `[boxes].autostart` 开机恢复盒子；日志写往
   `/var/log/pylon/boxes-autostart.log`。
@@ -136,10 +152,15 @@ lappie 没有远程部署声明，在本机执行 `uraj-system-reconfigure`。
 系统构建不打包 pylon 的宿/盒双 profile；部署前须按
 [pylon boxes 文档](https://github.com/wenxin-wang/pylon/blob/main/docs/boxes.md#无桌面登录时启动)
 安装 `~/.local/state/pylon/profiles/box-host`（及盒内 `box-guest`）并准备
-`~/.local/state/pylon/paseo-host/config.json`。`box-host` profile 必须包含提供
-`auto-update` 子命令的 pylon 版本，可用
-`~/.local/state/pylon/profiles/box-host/bin/pylon auto-update --help` 核对；升级或重建
-该 profile 后须手动 `sudo herd restart pylon-auto-update`，让常驻进程加载新代码，
+`~/.local/state/pylon/paseo-host/config.json`。核对 `box-host` 提供两个子命令。
+
+```sh
+~/.local/state/pylon/profiles/box-host/bin/pylon auto-update --help
+~/.local/state/pylon/profiles/box-host/bin/pylon box ssh-session --help
+```
+
+切换 `box-host` 前先正常停盒。升级或重建该 profile 后须手动
+`sudo herd restart pylon-auto-update`，让常驻进程加载新代码，
 并用 `sudo herd status pylon-auto-update` 和日志确认。日常启停单个盒子直接以
 `wenxin` 执行 `pylon box start/stop <盒子名>`，无须重跑系统服务；维护主机 daemon
 和自动更新用 `sudo herd status/stop/start paseo-host-v2`、
