@@ -17,6 +17,10 @@ implicitly. `TO_ISO` cannot be combined with the Home target.
 
 ## Build and activate
 
+On lappie, [initialize the pylon submodule](deploy-guide.md#lappie) in the
+selected checkout first. Evaluating the embedded Home also loads the System
+service definitions.
+
 On the target host, as the account owning the embedded Home (`wenxin`), run
 without sudo:
 
@@ -59,8 +63,9 @@ Existing shells and running services may retain their previous environment or
 loaded definitions. Do not assume activation restarts everything, or that a
 simple restart necessarily reloads a changed Shepherd definition. In particular:
 
-- lappie's Paseo stack is user-managed; changes to its running definitions may
-  require explicit reload/restart after Home activation.
+- On lappie, the desktop Paseo instance may need a reload or restart after
+  Home activation. The v2 host daemon and SSH listener use System Shepherd
+  and require a System deployment to change their definitions.
 - hypie's Paseo stack is system-managed. Home-only deployment updates its Home
   configuration but **does not replace the system daemon/broker definitions**.
   Use a System deployment for those.

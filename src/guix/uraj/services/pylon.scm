@@ -75,8 +75,7 @@ actual UID against HOST-SSH-UID at startup."
                     (string-append "USER=" user)
                     (string-append "LOGNAME=" user)
                     "PATH=/run/privileged/bin:/run/current-system/profile/bin"))
-         ;; Auto-update uses Git from the pylon profile and gh from the user's
-         ;; Guix Home profile, plus the profile's CA certificates outside bwrap.
+         ;; The box-host profile provides Git, gh and CA certificates outside bwrap.
          (auto-env (list (string-append "HOME=" home)
                          (string-append "USER=" user)
                          (string-append "LOGNAME=" user)
