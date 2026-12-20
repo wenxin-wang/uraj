@@ -53,6 +53,7 @@
 | 版本探测 | Paseo 运行 `COMMAND --version`，不进容器 | `--version` 特判 |
 | 盒子（box） | contained-agent-v2 里的长期容器，coding agent、它用的 Podman 和盒子 daemon 都在里面；盒子 daemon 里可以有多个 Paseo 工作区 | 实现在 `wenxin-wang/pylon`；主机启动入口 `src/guix/uraj/services/pylon.scm` |
 | 特权盒子（privileged box） | 专门用来管理宿主的盒子，经单独授权后可通过 SSH 登录宿主普通账号。见 pylon 的[登录手册](https://github.com/wenxin-wang/pylon/blob/main/docs/boxes/host-ssh-guide.md) | Shepherd 服务 `pylon-host-ssh` |
+| agent-connect | 让盒内的 Paseo 会话发送微信通知，并把绑定者的引用追问送回原会话。见 pylon 的[接入手册](https://github.com/wenxin-wang/pylon/blob/main/docs/boxes/agent-connect-guide.md) | Shepherd 服务 `pylon-agent-connect` |
 | 自动更新（auto-update） | 定时快进宿主受管 pylon 检出并运行 `pylon skills update` 分发 agent-policy；不读写 `~/src/pylon`，不重建或切换 `box-host` profile，也不重启服务。首次执行等待开机盒子自启尝试结束。定义见 pylon 的[术语表](https://github.com/wenxin-wang/pylon/blob/main/docs/glossary.md) | `pylon auto-update run`；Shepherd 服务 `pylon-auto-update` |
 | 盒子策略 | contained-agent-v2 里一个盒子的授权（SSH 目标、GitHub token 档位、设备、网络放行、共享路径），写在 area 文档里带 `:box <盒子名>` 参数的 yaml 代码块；YAML 最小子集，人批准的 PR 合并后由主机同步生效。不叫“权限集”“策略目录” | 未实现 |
 | 策略同步 | contained-agent-v2 里每台主机上的程序：从 space 仓库的 `main` 取人批准过的提交，提取并校验盒子策略，原子替换主机上的生效副本，有变化就通知。不叫“同步程序” | 未实现 |

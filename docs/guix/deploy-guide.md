@@ -108,13 +108,13 @@ lappie 没有远程部署声明。在本机重配 System 或从 `lappie.scm` 重
 git submodule update --init -- env/guix/channels/pylon
 ```
 
-系统配置通过 `src/guix/pylon/services/host-ssh.scm` 符号链接加载子模块中锁定的
-服务定义。先用 `id wenxin` 核对 UID 为 `1000`、主组为 `users`，再按下文准备
+系统配置通过 `src/guix/pylon/services/` 下的符号链接加载子模块中锁定的
+SSH 和微信服务定义。先用 `id wenxin` 核对 UID 为 `1000`、主组为 `users`，再按下文准备
 profile，最后在该工作树根目录执行 `uraj-system-reconfigure env/guix/os/lappie.scm`。
 
 除内嵌桌面 Home 管理的 v1 `paseo`（`127.0.0.1:6767`）外，lappie 还由系统 Shepherd
 以 `wenxin:users` 运行 pylon 的 v2 入口（见 `(uraj services pylon)`，Live ISO
-不包含这四项服务）：
+不包含这五项服务）：
 
 - `paseo-host-v2`（常驻）：准备 `0700` 的 `/run/pylon/<uid>`，再调用
   `~/.local/state/pylon/profiles/box-host/bin/pylon paseo-host --listen 127.0.0.1:6768 run`
@@ -130,6 +130,11 @@ profile，最后在该工作树根目录执行 `uraj-system-reconfigure env/guix
   `ssh pylon-host id` 对照宿主的 `id wenxin`。
   特权盒子仍须人在盒外单独授权，授权后可读写该账号的文件并管理其他盒子。
   授权、登录验证和撤权见 [pylon 登录手册](https://github.com/wenxin-wang/pylon/blob/main/docs/boxes/host-ssh-guide.md)。
+- `pylon-agent-connect`（常驻）：独立准备 `/run/pylon/1000`，只为 `dev` 监听微信收发。
+  盒子自启不等它就绪。绑定文件留在宿主的 `~/.config/pylon/agent-connect/`。
+  系统切换后用 `sudo herd status pylon-agent-connect` 核对服务正在运行且只列出
+  `--box=dev`。修改监听清单或切换 `box-host` 后，须用
+  `sudo herd restart pylon-agent-connect` 加载新配置。只改监听清单不会授予盒子权限。
 - `pylon-boxes-autostart`（一次性）：等待 `paseo-host-v2`、`cgroups2-fs-owner` 和
   `pylon-host-ssh` 就绪，确保开盒时已有登录 socket。监听服务启动失败会阻止所有盒子自启。
   启动时带 `cgroup`、`video`、`log-readers` 附加组，且 `PATH` 将 `/run/privileged/bin`
@@ -152,12 +157,19 @@ profile，最后在该工作树根目录执行 `uraj-system-reconfigure env/guix
 [pylon boxes 文档](https://github.com/wenxin-wang/pylon/blob/main/docs/boxes.md#无桌面登录时启动)
 安装 `~/.local/state/pylon/profiles/box-host`（及盒内 `box-guest`）并准备
 `~/.local/state/pylon/paseo-host/config.json`。按 pylon 的 `env/guix/manifests/box-host.scm`
-构建完整 profile，确保包含 OpenSSH 服务端和密钥工具，再核对两个子命令。
+构建完整 profile，确保包含 OpenSSH 服务端和密钥工具，再核对以下子命令。
 
 ```sh
 ~/.local/state/pylon/profiles/box-host/bin/pylon auto-update --help
 ~/.local/state/pylon/profiles/box-host/bin/pylon box ssh-session --help
+~/.local/state/pylon/profiles/box-host/bin/pylon agent-connect serve --help
 ```
+
+首次启用微信前，按 [pylon 接入手册](https://github.com/wenxin-wang/pylon/blob/main/docs/boxes/agent-connect-guide.md)
+先更新共用策略的宿主和相关常驻进程，再单独授权 `dev`。系统切换前在宿主完成扫码绑定，
+同一账号只留一个收件进程。缺少绑定时，服务会在连续失败后停用。补齐绑定后执行
+`sudo herd enable pylon-agent-connect` 和 `sudo herd start pylon-agent-connect`。
+等已有的 `dev` 空闲后按新策略重建，再用手机核对通知和引用追问。
 
 切换 `box-host` 前先正常停盒。升级或重建该 profile 后须手动
 `sudo herd restart pylon-auto-update`，让常驻进程加载新代码，

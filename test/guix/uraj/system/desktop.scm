@@ -172,6 +172,24 @@
                 (string-contains start "/run/pylon-host-ssh-1000")
                 (string-contains start "/home/wenxin/.local/state/pylon/profiles/box-host/bin/pylon")
                 (string-contains start "\"ssh-session\""))))))
+(test-assert "lappie starts one independent Weixin receiver for dev"
+  (let ((receivers (filter (lambda (s)
+                             (memq 'pylon-agent-connect (shepherd-service-provision s)))
+                           os-shepherd-services)))
+    (and (= 1 (length receivers))
+         (shepherd-service-auto-start? (car receivers))
+         (shepherd-service-respawn? (car receivers))
+         (equal? '(user-processes networking)
+                 (shepherd-service-requirement (car receivers)))
+         (let ((start (object->string
+                       (gexp->approximate-sexp (shepherd-service-start (car receivers))))))
+           (and (string-contains start "(getpwnam \"wenxin\")")
+                (string-contains start (object->string '(chmod directory #o700)))
+                (string-contains start "PYLON_RUNTIME_DIR=/run/pylon/1000")
+                (string-contains start "#:user 1000")
+                (string-contains start "\"agent-connect\" \"serve\" \"--config\"")
+                (string-contains start
+                                 "\"/home/wenxin/.config/pylon/agent-connect/config.toml\" \"--box=dev\")"))))))
 (test-assert "lappie runs paseo-host-v2, pylon-boxes-autostart and pylon-auto-update at boot"
   (let* ((host-v2 (lookup os-shepherd-services 'paseo-host-v2))
          (autostart (lookup os-shepherd-services 'pylon-boxes-autostart))
@@ -250,7 +268,8 @@
   (not (any (lambda (s)
               (let ((kind (service-kind s)))
                 (and (service-type? kind)
-                     (memq (service-type-name kind) '(pylon-boxes pylon-logs)))))
+                     (memq (service-type-name kind)
+                           '(pylon-boxes pylon-logs pylon-agent-connect)))))
             iso-user-services)))
 (test-equal "desktop broker waits for keyring initialization"
   '(home-ready gnome-keyring-secrets)
