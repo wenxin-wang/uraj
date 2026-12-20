@@ -136,7 +136,8 @@ profile，最后在该工作树根目录执行 `uraj-system-reconfigure env/guix
   `--box=dev`。修改监听清单或切换 `box-host` 后，须用
   `sudo herd restart pylon-agent-connect` 加载新配置。只改监听清单不会授予盒子权限。
 - `pylon-boxes-autostart`（一次性）：等待 `paseo-host-v2`、`cgroups2-fs-owner` 和
-  `pylon-host-ssh` 就绪，确保开盒时已有登录 socket。监听服务启动失败会阻止所有盒子自启。
+  `pylon-host-ssh` 就绪，确保开盒时已有登录 socket。
+  `pylon-host-ssh` 启动失败会阻止所有盒子自启。
   启动时带 `cgroup`、`video`、`log-readers` 附加组，且 `PATH` 将 `/run/privileged/bin`
   置于 `/run/current-system/profile/bin` 之前，执行 `pylon box autostart`，按
   `~/.config/pylon/host.toml` 的 `[boxes].autostart` 开机恢复盒子；日志写往
@@ -175,8 +176,9 @@ profile，最后在该工作树根目录执行 `uraj-system-reconfigure env/guix
 `sudo herd restart pylon-auto-update`，让常驻进程加载新代码，
 并用 `sudo herd status pylon-auto-update` 和日志确认。日常启停单个盒子直接以
 `wenxin` 执行 `pylon box start/stop <盒子名>`，无须重跑系统服务；维护主机 daemon、
-SSH 监听和自动更新分别用 `sudo herd status/stop/start paseo-host-v2`、
+SSH 监听、微信收发和自动更新分别用 `sudo herd status/stop/start paseo-host-v2`、
 `sudo herd status/stop/start pylon-host-ssh`、
+`sudo herd status/stop/start pylon-agent-connect`、
 `sudo herd status/stop/start pylon-auto-update`。
 
 ## 首次启用
