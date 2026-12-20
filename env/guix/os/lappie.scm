@@ -81,6 +81,8 @@
 (define %main-user
   (main-user-account "wenxin" #:comment "Wenxin Wang"))
 
+(define %pylon-uid 1000)
+
 (define %desktop-os
   (desktop-base-os %main-user
                    (local-file (guix-env-path "os/keys/wenxin-ssh.pub"))))
@@ -145,8 +147,10 @@
                    (guix-env-path "os/keys/storie-signing-key.pub"))))
            (if (getenv "TO_ISO") '()
                (append storie-mounts-services
-                       (pylon-box-services %main-user 1000
+                       (pylon-box-services %main-user %pylon-uid
                                            #:listen "127.0.0.1:6768")
+                       (list (pylon-agent-connect-service
+                              %main-user %pylon-uid '("dev")))
                        (host-sops-services
                         (append (map cdr %vpn-connections)
                                 %agent-secrets))

@@ -4,9 +4,11 @@
   #:use-module (gnu services shepherd)
   #:use-module (gnu system accounts)
   #:use-module (guix gexp)
+  #:autoload (pylon services agent-connect) (pylon-agent-connect-shepherd-service)
   #:autoload (pylon services host-ssh) (pylon-host-ssh-shepherd-service)
   #:use-module (uraj services logs)
-  #:export (pylon-box-services))
+  #:export (pylon-box-services
+            pylon-agent-connect-service))
 
 (define (ensure-pylon-runtime-gexp user)
   "Return a gexp that creates /run/pylon/<uid> owned by USER with mode 0700."
@@ -26,6 +28,23 @@
         (error "Refusing non-directory runtime path" directory))
       (chown directory uid gid)
       (chmod directory #o700)))
+
+(define (pylon-agent-connect-service account uid boxes)
+  "Run the Weixin receiver for BOXES independently of Paseo and box autostart."
+  (let* ((user (user-account-name account))
+         (receiver (pylon-agent-connect-shepherd-service
+                    user uid (user-account-group account)
+                    (user-account-home-directory account) boxes)))
+    (simple-service
+     'pylon-agent-connect shepherd-root-service-type
+     (list
+      (shepherd-service
+       (inherit receiver)
+       (start
+        #~(lambda args
+            ;; The receiver may start before any other pylon service.
+            #$(ensure-pylon-runtime-gexp user)
+            (apply #$(shepherd-service-start receiver) args))))))))
 
 (define pylon-update-autostart-wait-seconds 300)
 ;; fast_forward defers SIGTERM across up to eight 60-second Git operations
