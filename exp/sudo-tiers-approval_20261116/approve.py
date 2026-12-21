@@ -12,7 +12,7 @@ Run inside: guix shell python python-cryptography -- python3 approve.py ...
       -- argv...
 
 The reply topic is random per run unless --reply is given; it is part of the
-signed request, so nobody can redirect the reply.
+signed request. The caller verifies both approvals and rejections.
 """
 
 import argparse
@@ -77,7 +77,7 @@ def messages(topic: str, since: int, deadline: float):
                     since = event["id"]
                     try:
                         body = json.loads(event["message"])
-                    except (KeyError, ValueError):
+                    except (KeyError, RecursionError, TypeError, ValueError):
                         continue
                     if isinstance(body, dict):
                         yield body

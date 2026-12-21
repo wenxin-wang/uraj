@@ -25,7 +25,10 @@
 
 ## 原型怎么跑
 
-在 lappie 的主机终端（不是容器里）：
+先更新电脑端的 `approve.py`，旧版本仍接受免签拒绝。新版网页上线后，在手机 Firefox
+安装签名版 Arbiter 0.3.1，授予审批站点和 ntfy.sh 的访问权限。
+
+在 lappie 的主机终端运行以下命令。
 
 ```sh
 cd exp/sudo-tiers-approval_20261116

@@ -12,8 +12,9 @@
    某段任务里反复要的同一条命令，“一次批准管一段时间”值得做；读日志和 traj 记录
    改权限免 sudo。
 3. ~~审批通道原型：passkey + Pages 静态页 + ntfy.sh~~ 11/17 在手机 Firefox 上
-   验过登记、签名批准后执行和免签拒绝。签名拒绝仅在电脑端离线自测通过，待与
-   Arbiter #6 真机联调。页面要传 `allowCredentials`；
+   验过登记、签名批准后执行和免签拒绝。签名拒绝已和 [Arbiter #6](https://github.com/wenxin-wang/arbiter/pull/6)
+   在桌面 Firefox 上用虚拟通行密钥、本地模拟 ntfy 联调通过，仍待安卓真机验证。
+   11/17 的其他结论是页面要传 `allowCredentials`，
    国内手机直连 ntfy.sh 和审批页可用，但 ntfy 在后台收不到消息，搁置。产物：
    `exp/sudo-tiers-approval_20261116/`（`approve.py`、`selftest.py`）；静态页在仓库
    `wenxin-wang/arbiter`（`https://arbiter.wenxinwang.me/`）；通知 topic 在
