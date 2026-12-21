@@ -1,9 +1,9 @@
 """Prototype: approve a command with a passkey signature relayed via ntfy.
 
 The request travels to the phone in the URL fragment of a static page.  The
-page signs SHA-256 of the exact request bytes with a passkey and posts the
-WebAuthn assertion to a reply topic; this script verifies it against the keys
-registered earlier.  ntfy and the page host are untrusted transport.
+page uses a passkey to sign a challenge binding the decision to the exact
+request bytes.  This script verifies the returned WebAuthn assertion against
+the keys registered earlier.
 
 Run inside: guix shell python python-cryptography -- python3 approve.py ...
 
@@ -105,11 +105,18 @@ def verify(msg: dict, raw: bytes, keys: dict, page: str) -> str | None:
     """Returns None if msg is a valid assertion over raw, else a reason."""
     try:
         return _verify(msg, raw, keys, page)
-    except (KeyError, TypeError, ValueError) as err:
+    except (KeyError, RecursionError, TypeError, ValueError) as err:
         return f"malformed reply: {err!r}"
 
 
 def _verify(msg: dict, raw: bytes, keys: dict, page: str) -> str | None:
+    decision = msg.get("type")
+    if decision == "approve":
+        data = raw
+    elif decision == "reject":
+        data = b"arbiter:reject\x00" + raw
+    else:
+        return "unknown decision type"
     spki = keys.get(msg.get("credentialId", ""))
     if spki is None:
         return "unknown credential"
@@ -125,8 +132,8 @@ def _verify(msg: dict, raw: bytes, keys: dict, page: str) -> str | None:
         return "wrong clientData type"
     if client.get("origin") != origin:
         return f"wrong origin {client.get('origin')!r}"
-    if client.get("challenge") != b64url(hashlib.sha256(raw).digest()):
-        return "challenge does not match the request"
+    if client.get("challenge") != b64url(hashlib.sha256(data).digest()):
+        return "challenge does not match the request and decision"
     if auth_data[:32] != hashlib.sha256(rp_id.encode()).digest():
         return "wrong rpId"
     if auth_data[32] & 0x05 != 0x05:
@@ -233,15 +240,15 @@ def cmd_request(args) -> int:
     for msg in messages(args.reply, now, request["expires"]):
         if msg.get("id") != request["id"]:
             continue
-        if msg.get("type") == "reject":
-            print("Rejected.")
-            return 1
-        if msg.get("type") != "approve":
-            continue
         reason = verify(msg, raw, keys, args.page)
         if reason:
-            print(f"Ignored invalid approval: {reason}", file=sys.stderr)
+            print(f"Ignored invalid reply: {reason}", file=sys.stderr)
             continue
+        if time.time() >= request["expires"]:
+            break
+        if msg["type"] == "reject":
+            print("Rejected.")
+            return 1
         print("Approved.")
         if args.exec:
             return subprocess.call(args.argv)

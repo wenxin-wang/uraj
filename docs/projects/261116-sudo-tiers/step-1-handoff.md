@@ -12,7 +12,7 @@
 | 环节 | 状态 | 代码 |
 |---|---|---|
 | 分级 | 定了两级，命令盘点完（第 2 步） | `src/guix/uraj/system/base.scm`（现有 sudoers） |
-| 审批通道 | 原型在手机上通过（第 3 步，审批通道原型） | `exp/sudo-tiers-approval_20261116/`；`wenxin-wang/arbiter` |
+| 审批通道 | 11/17 真机验证时拒绝免签，签名拒绝的进度见 [TODO 第 3 步](TODO.md) | `exp/sudo-tiers-approval_20261116/`；`wenxin-wang/arbiter` |
 | 回退、旁路、特权执行器 | 只有建议 | |
 
 ## 下一步
@@ -42,8 +42,9 @@ guix shell python python-cryptography -- \
   python3 approve.py request --notify "$topic" --exec -- id
 ```
 
-批准后终端打印 `Approved.` 并执行 `id`；拒绝打印 `Rejected.`、退出码 1。回复 topic
-每次随机生成，写在被签名的请求里。
+批准和拒绝都要在手机上用通行密钥签名。批准后终端打印 `Approved.` 并执行 `id`，
+拒绝打印 `Rejected.`、退出码 1。旧页面发的免签拒绝会被忽略，主机继续等到收到
+有效回复或超时。回复 topic 每次随机生成，写在被签名的请求里。
 
 换通知 topic：在主机终端生成新名字（不进对话和明文仓库），
 `echo arbiter-$(head -c 15 /dev/urandom | base32 | tr -d = | tr A-Z a-z)`，用
