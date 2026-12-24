@@ -39,7 +39,7 @@
               #$(local-file (project-path "env/maa/run-daily.py"))
               "/var/lib/maa/state/maa/depot.json"
               #$(file-append maa-assistant-arknights "/bin/maa")
-              "run" "daily" "--batch" "--verbose" "--log-file"))))
+              "run" "daily" "--batch" "--verbose"))))
 
 (define %maa-daily-command
   (program-file

@@ -1,12 +1,17 @@
 # Daily round for the Official client on hypie's redroid-maa, run at
 # 02:00, 05:00, 11:00, 14:00 and 21:00 Asia/Shanghai. Parameters follow
-# MaaCore 6.21's integration docs (docs/zh-cn/protocol/integration.md);
+# MaaCore 6.23's integration docs (docs/zh-cn/protocol/integration.md);
 # maa-cli does not validate them.
 
 [[tasks]]
 name = "启动游戏"
 type = "StartUp"
 params = { client_type = "Official", start_game_enabled = true }
+
+[[tasks]]
+name = "切换日间"
+type = "SwitchTheme"
+params = { themes = ["日间"] }
 
 [[tasks]]
 name = "公招"
@@ -56,9 +61,20 @@ orundum = true
 mining = true
 signinevent = true
 
+# Some event pages stay open even when Award reports completion.
+[[tasks]]
+name = "关闭签到弹窗"
+type = "Custom"
+params = { task_names = ["SignInEventReturn", "Stop"] }
+
 [[tasks]]
 name = "仓库识别"
 type = "Depot"
+
+[[tasks]]
+name = "切回悬想"
+type = "SwitchTheme"
+params = { themes = ["悬想"] }
 
 [[tasks]]
 name = "关闭游戏"
