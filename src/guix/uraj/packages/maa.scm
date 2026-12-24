@@ -19,7 +19,7 @@
 (define maa-assistant-arknights
   (package
     (name "maa-assistant-arknights")
-    (version "6.21.1")
+    (version "6.23.5")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -28,7 +28,7 @@
                     "/MAA-v" version "-linux-x86_64.tar.gz"))
               (sha256
                (base32
-                "0zhwm0c4b4999zxas6243kcqk3al3r23qm9y7hkfjd5rpf6y0nm1"))))
+                "0nya0fqybx77amdw2zpxvq19iahdp5bc7q766w85m7q81zb3w91v"))))
     (build-system trivial-build-system)
     (arguments
      (list
@@ -59,6 +59,9 @@
             (setenv "PATH" (string-append #$gzip "/bin"))
             (invoke #$(file-append tar "/bin/tar") "-xzf" #$source
                     "-C" tree)
+            ;; The 6.23.5 tarball omits libMaaControlUnit.so, required
+            ;; by this optional backend.  Our profile uses MaaTouch.
+            (delete-file (string-append tree "/libMaaAdbControlUnit.so"))
             (for-each
              (lambda (file)
                (when (elf-file? file)

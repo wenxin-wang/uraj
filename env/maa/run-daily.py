@@ -1,4 +1,4 @@
-"""Persist the completed Depot callback emitted by maa-cli 0.7.5."""
+"""Persist the completed Depot callback emitted by maa-cli."""
 
 import datetime
 import json
@@ -28,7 +28,9 @@ def depot_items(output):
         if not isinstance(data, dict) or not data:
             raise ValueError("Empty or invalid Depot inventory")
         if any(
-            not item_id.isdecimal() or type(count) is not int or count < 0
+            not re.fullmatch(r"[A-Za-z0-9_]+", item_id)
+            or type(count) is not int
+            or count < 0
             for item_id, count in data.items()
         ):
             raise ValueError("Invalid Depot item ID or quantity")
@@ -68,25 +70,27 @@ def save_snapshot(destination, items):
 
 def main():
     destination = Path(sys.argv[1])
-    # Capture only this invocation, not the CLI's append-only historical logs.
-    # Keep scheduler output live and bound memory while the game is running.
-    with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as output:
-        with subprocess.Popen(
-            sys.argv[2:],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
+    # maa-cli appends callbacks to --log-file and prints a separate summary.
+    # A fresh file keeps earlier runs out of the parser, even after a retry.
+    now = datetime.datetime.now()
+    directory = destination.parent / "debug" / now.strftime("%Y/%m/%d")
+    directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        mode="r",
+        encoding="utf-8",
+        dir=directory,
+        prefix=now.strftime("%H-%M-%S-"),
+        suffix=".log",
+        delete=False,
+    ) as output:
+        print(f"MAA log: {output.name}", flush=True)
+        process = subprocess.run(
+            [*sys.argv[2:], f"--log-file={output.name}"],
             env={**os.environ, "NO_COLOR": "1"},
-        ) as process:
-            for line in process.stdout:
-                sys.stdout.write(line)
-                sys.stdout.flush()
-                output.write(line)
+            check=False,
+        )
         if process.returncode:
             return process.returncode if process.returncode > 0 else 1
-        output.seek(0)
         try:
             save_snapshot(destination, depot_items(output.read()))
         except (ValueError, KeyError, TypeError, OSError) as error:
