@@ -11,11 +11,24 @@ does nothing; see the [storie standby](redroid-guide.md#storie-standby).
 
 `env/maa/tasks/daily.toml` holds the daily configuration:
 Official client login, switch to 日间, 3/4-star recruitment (leave 5/6-star
-tags for manual handling), preset base rotation and clues, friend visits and
-credit shopping, rewards, depot recognition, switch back to 悬想, then close
-the game. There is no `Fight` task and `credit_fight` is false, so this round
-does not spend sanity. Keep the preset queues configured in-game for base
-rotation. Drones accelerate Pure Gold production (`drones = "PureGold"`).
+tags for manual handling; `preserve_tags = []` so `支援机械` does not hold a
+slot), preset base rotation and clues, friend visits and credit shopping,
+02:00-only combat, rewards, depot recognition, switch back to 悬想, then close
+the game. Keep the preset queues configured in-game for base rotation. Drones
+accelerate Pure Gold production (`drones = "PureGold"`).
+
+The `Fight` task is gated by a maa-cli `Time` variant (`02:00:00` to
+`03:00:00`, UTC+8) so only the 02:00 round spends sanity; the 05:00, 11:00,
+14:00 and 21:00 rounds skip `Fight` and `credit_fight` stays false. It repeats
+the game's last battle stage (`stage = ""`), uses auto-selected maximum
+multi-battle multiplier (`series = 0`), consumes potions expiring within 48
+hours (`medicine_expire_days = 2`), and never uses regular sanity potions or
+Originite Prime (`medicine = 0`, `stone = 0`). Placing `Fight` before `Award`
+and `Depot` lets the 02:00 run collect combat/sanity mission rewards and record
+drops before the 04:00 server reset. Because `stage = ""` relies on the last
+battle remaining available in-game, switch the last battle after a limited
+event closes; otherwise `Fight` fails and `maa-cli` exits non-zero, leaving
+the previous `depot.json` unchanged.
 
 MAA recognizes the home screen using 日间 templates. The two `SwitchTheme`
 tasks use fixed names. Unlock 悬想 on any account that runs this schedule,
