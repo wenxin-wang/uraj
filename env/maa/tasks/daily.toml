@@ -50,7 +50,7 @@ blacklist = ["加急许可", "家具零件"]
 force_shopping_if_credit_full = true
 credit_fight = false
 
-# Spend natural sanity and expiring potions only on the 02:00 round, before
+# Spend natural sanity and expiring potions during the 02:00 daily task, before
 # the 04:00 server reset, so Award and Depot pick up the rewards and drops.
 [[tasks]]
 name = "理智作战"
@@ -58,7 +58,7 @@ type = "Fight"
 [tasks.params]
 stage = ""                # Repeat the game's last battle stage.
 medicine = 0              # Do not consume regular sanity potions.
-medicine_expire_days = 2  # Consume potions expiring within 48 hours.
+medicine_expire_days = 2  # Consume potions recognized as expiring within 2 days.
 stone = 0                 # Do not consume Originite Prime.
 series = 0                # Auto-select the maximum available multiplier.
 server = "CN"
