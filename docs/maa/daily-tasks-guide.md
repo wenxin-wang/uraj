@@ -11,11 +11,29 @@ does nothing; see the [storie standby](redroid-guide.md#storie-standby).
 
 `env/maa/tasks/daily.toml` holds the daily configuration:
 Official client login, switch to 日间, 3/4-star recruitment (leave 5/6-star
-tags for manual handling), preset base rotation and clues, friend visits and
-credit shopping, rewards, depot recognition, switch back to 悬想, then close
-the game. There is no `Fight` task and `credit_fight` is false, so this round
-does not spend sanity. Keep the preset queues configured in-game for base
-rotation. Drones accelerate Pure Gold production (`drones = "PureGold"`).
+tags for manual handling; `preserve_tags = []` so `支援机械` does not hold a
+slot), preset base rotation and clues, friend visits and credit shopping,
+02:00-only combat, rewards, depot recognition, switch back to 悬想, then close
+the game. Keep the preset queues configured in-game for base rotation. Drones
+accelerate Pure Gold production (`drones = "PureGold"`).
+
+The `Fight` task is gated by a maa-cli `Time` variant (`[02:00:00, 03:00:00)`
+UTC+8, evaluated against wall-clock time when maa-cli parses the task list), so
+only the 02:00 scheduled daily task—and any manual run started in that hour—
+spends sanity; the 05:00, 11:00, 14:00 and 21:00 slots skip `Fight` and
+`credit_fight` stays false. It repeats the game's last battle stage
+(`stage = ""`), uses auto-selected maximum multi-battle multiplier
+(`series = 0`), consumes potions recognized as expiring within two days
+(`medicine_expire_days = 2`, matching MaaCore's OCR day-ceiling rule), and
+never uses regular sanity potions or Originite Prime (`medicine = 0`,
+`stone = 0`). Placing `Fight` before `Award` and `Depot` lets the 02:00 daily
+task collect combat/sanity mission rewards and record drops before the 04:00
+server reset. Because `stage = ""` relies on the last battle remaining
+available in-game, switch the last battle after a limited event closes;
+otherwise `Fight` may fail or keep retrying until the two-hour timeout (the
+same timeout also bounds runs with many expiring potions), skipping subsequent
+tasks including `SwitchTheme` back to 悬想 and leaving the previous
+`depot.json` unchanged.
 
 MAA recognizes the home screen using 日间 templates. The two `SwitchTheme`
 tasks use fixed names. Unlock 悬想 on any account that runs this schedule,

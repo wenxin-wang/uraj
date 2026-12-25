@@ -23,7 +23,7 @@ confirm = [4, 3]
 times = 4
 set_time = true
 expedite = false
-preserve_tags = ["支援机械"]
+preserve_tags = []        # Do not skip 支援机械; recruit slots normally.
 recruitment_time = { "3" = 540, "4" = 540 }
 server = "CN"
 
@@ -49,6 +49,22 @@ buy_first = ["招聘许可", "龙门币"]
 blacklist = ["加急许可", "家具零件"]
 force_shopping_if_credit_full = true
 credit_fight = false
+
+# Spend natural sanity and expiring potions during the 02:00 daily task, before
+# the 04:00 server reset, so Award and Depot pick up the rewards and drops.
+[[tasks]]
+name = "理智作战"
+type = "Fight"
+[tasks.params]
+stage = ""                # Repeat the game's last battle stage.
+medicine = 0              # Do not consume regular sanity potions.
+medicine_expire_days = 2  # Consume potions recognized as expiring within 2 days.
+stone = 0                 # Do not consume Originite Prime.
+series = 0                # Auto-select the maximum available multiplier.
+server = "CN"
+client_type = "Official"
+[[tasks.variants]]
+condition = { type = "Time", start = "02:00:00", end = "03:00:00", timezone = 8 }
 
 [[tasks]]
 name = "领取奖励"
