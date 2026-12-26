@@ -15,7 +15,8 @@ tags for manual handling; `preserve_tags = []` so `支援机械` does not hold a
 slot), preset base rotation and clues, friend visits and credit shopping,
 02:00/14:00 combat, rewards, depot recognition, switch back to 悬想, then close
 the game. Keep the preset queues configured in-game for base rotation. Drones
-accelerate Pure Gold production (`drones = "PureGold"`).
+accelerate Pure Gold production (`drones = "PureGold"`). The credit shop
+prioritizes 固源岩, 招聘许可 and 龙门币, in that order.
 
 The `Fight` task is gated by two maa-cli `Time` variants (`[02:00:00, 03:00:00)`
 and `[14:00:00, 15:00:00)` UTC+8, evaluated against wall-clock time when maa-cli
