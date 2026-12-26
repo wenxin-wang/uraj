@@ -57,7 +57,7 @@ credit_fight = false
 name = "理智作战"
 type = "Fight"
 [tasks.params]
-stage = ""                # Repeat the game's last battle stage.
+stage = "1-7"
 medicine = 0              # Do not consume regular sanity potions.
 medicine_expire_days = 2  # Consume potions recognized as expiring within 2 days.
 stone = 0                 # Do not consume Originite Prime.
