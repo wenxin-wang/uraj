@@ -45,7 +45,7 @@ type = "Mall"
 [tasks.params]
 visit_friends = true
 shopping = true
-buy_first = ["招聘许可", "龙门币"]
+buy_first = ["固源岩", "装置", "招聘许可", "龙门币"]
 blacklist = ["加急许可", "家具零件"]
 force_shopping_if_credit_full = true
 credit_fight = false
