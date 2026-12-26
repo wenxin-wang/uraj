@@ -22,17 +22,18 @@ The `Fight` task is gated by two maa-cli `Time` variants (`[02:00:00, 03:00:00)`
 and `[14:00:00, 15:00:00)` UTC+8, evaluated against wall-clock time when maa-cli
 parses the task list), so only the 02:00 and 14:00 scheduled daily tasks—and any
 manual run started in those hours—spend sanity; the 05:00, 11:00 and 21:00 slots
-skip `Fight` and `credit_fight` stays false. It farms `1-7` regardless of the
-last battle, uses the maximum available multi-battle multiplier
-(`series = 0`), consumes potions recognized as expiring within two days
-(`medicine_expire_days = 2`, matching MaaCore's OCR day-ceiling rule), and
+skip `Fight` and `credit_fight` stays false. `Fight` farms `1-7` regardless of
+the last battle. With `series = 0`, it selects the maximum multiplier or, if
+sanity is insufficient for that, the lowest available multiplier. It consumes
+potions recognized as expiring within two days
+(`medicine_expire_days = 2`, matching MaaCore's OCR day-ceiling rule) and
 never uses regular sanity potions or Originite Prime (`medicine = 0`,
 `stone = 0`). Placing `Fight` before `Award` and `Depot` lets those runs collect
 combat/sanity mission rewards and record drops right afterward (with the 02:00
 slot also clearing sanity before the 04:00 server reset).
-Make sure auto-deploy is available for `1-7` on each account. If maa-cli exits
-non-zero, `run-daily.py` keeps the previous `depot.json` even if later tasks
-ran. The two-hour timeout can interrupt long runs with many expiring potions,
+Unlock `1-7` and its auto-deploy on each account. If maa-cli exits non-zero,
+`run-daily.py` keeps the previous `depot.json` even if later tasks ran.
+The two-hour timeout can interrupt long runs with many expiring potions,
 skipping later tasks (including the switch back to 悬想) and leaving the
 previous `depot.json` unchanged.
 
