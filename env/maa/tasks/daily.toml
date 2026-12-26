@@ -50,8 +50,9 @@ blacklist = ["加急许可", "家具零件"]
 force_shopping_if_credit_full = true
 credit_fight = false
 
-# Spend natural sanity and expiring potions during the 02:00 daily task, before
-# the 04:00 server reset, so Award and Depot pick up the rewards and drops.
+# Spend natural sanity and expiring potions during the 02:00 and 14:00 daily
+# tasks so Award and Depot pick up the rewards and drops (with 02:00 clearing
+# sanity before the 04:00 server reset).
 [[tasks]]
 name = "理智作战"
 type = "Fight"
@@ -65,6 +66,8 @@ server = "CN"
 client_type = "Official"
 [[tasks.variants]]
 condition = { type = "Time", start = "02:00:00", end = "03:00:00", timezone = 8 }
+[[tasks.variants]]
+condition = { type = "Time", start = "14:00:00", end = "15:00:00", timezone = 8 }
 
 [[tasks]]
 name = "领取奖励"
