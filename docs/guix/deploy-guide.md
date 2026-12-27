@@ -61,31 +61,44 @@ maak 解析。
 
 ### storie
 
-`uraj-deploy storie`。部署声明 `env/guix/os/deploy/storie.scm` 固定 storie 的
+`uraj-deploy storie`。求值或远程部署前，先在所用的 uraj worktree 根目录同步 pylon 子模块（`git submodule update --init -- env/guix/channels/pylon`），因为 `storie.scm` 通过 `src/guix/pylon/services/` 引用子模块锁定的微信服务定义。部署声明 `env/guix/os/deploy/storie.scm` 固定 storie 的
 Ed25519 主机公钥，使用端口 23333、`guix-deploy` 账户和开发机
 `$HOME/.ssh/simple` 私钥；`build-locally? #t`，系统在开发机构建，SSH 传输并
 激活，不需要在 storie 上 reconfigure；`authorize? #t` 允许远端导入开发机
 签名的 store 产物。
 
-storie 还声明普通用户 `yy`，主目录为 `/home/yy`，属于 `users` 组。
-首次使用前由管理员执行 `sudo passwd yy` 设置密码；SSH 公钥由用户放在
-`~/.ssh/authorized_keys`。`yy` 的 Guix Home 由用户自行管理，以 `yy` 登录后
-执行 `guix home reconfigure /path/to/home.scm`。系统内嵌的 Home 仍属于
+storie 还声明普通用户 `yy`，主目录为 `/home/yy`，属于 `users` 组，并配置
+rootless Podman 所需的 `subuid`/`subgid` 范围。首次使用前由管理员执行
+`sudo passwd yy` 设置密码；SSH 公钥由用户放在 `~/.ssh/authorized_keys`。
+`yy` 的 Guix Home 由用户自行管理，以 `yy` 登录后执行
+`guix home reconfigure /path/to/home.scm`。系统内嵌的 Home 仍属于
 `wenxin`，因此 `yy` 应使用自己的 Home 配置文件。
 
-`yy` 的 Paseo 由系统 Shepherd 的 `paseo-yy` 服务开机启动，以 `yy:users` 运行。
-系统只调用 `/home/yy/.local/state/pylon/start-paseo.sh`，不构建或激活该用户的 Home，
-也不等待 `wenxin` 的 Home 激活。部署侧须先装好 Home、启动脚本及 GC root 登记脚本；
-它们由 pylon 的[环境组合首例](https://github.com/wenxin-wang/pylon/blob/main/docs/projects/261203-guix-profile-composition/README.md)
-部署流程提供，不在本仓库复制包定义或登录材料。缺少这些运行条件时服务启动失败，
-系统服务输出见 `/var/log/paseo-yy.log`，应用启动输出见 yy 的
-`~/.local/state/pylon/paseo-launch.log`。
+除 `wenxin` 的 v1 `paseo`（`0.0.0.0:6767`）外，storie 由系统 Shepherd 以
+`yy:users`（无附加组）运行 pylon 的 v2 入口（见 `(uraj services pylon)`，
+Live ISO 不包含这些服务），替代旧的 `paseo-yy`：
 
-管理员通过 `sudo herd status paseo-yy`、`sudo herd stop paseo-yy` 和
-`sudo herd start paseo-yy` 管理它。更新或回滚 yy 的 Home 时，先等任务空闲，停止
-`paseo-yy`，再以 yy 执行 Home 操作，最后启动服务并核对运行代际。服务启用自动
-重启，应用的 `paseo daemon stop` 会触发 Shepherd 重新拉起，不能用于维护停机。
-`paseo-yy` 与下文 lappie 的 v2 服务均按
+- `paseo-host-v2`（常驻）：准备 `0700` 的 `/run/pylon/<uid>`，调用
+  `/home/yy/.local/state/pylon/profiles/box-host/bin/pylon paseo-host --listen 127.0.0.1:6768 run`
+  （固定监听回环 `127.0.0.1:6768` 以避开 `wenxin` 的 `0.0.0.0:6767`，`/home/yy/.config/pylon/host.toml`
+  的 `[paseo].host` 须指向同一地址）；日志写往 `/var/log/pylon/paseo-host-v2.log`
+  （由 `log-readers` 组读取，`yy` 不在该组，排查时由管理员查看）。
+- `pylon-boxes-autostart`（一次性）：准备 `/run/pylon/<uid>`，等待 `paseo-host-v2` 与
+  `cgroups2-fs-owner` 就绪，执行 `pylon box autostart`，按 `/home/yy/.config/pylon/host.toml`
+  的 `[boxes].autostart` 开机恢复盒子；日志写往 `/var/log/pylon/boxes-autostart.log`。
+- `pylon-agent-connect`（常驻）：独立准备 `/run/pylon/2011`，启动时核对 `yy` 的
+  UID 为 `2011`、主组为 `users`、主目录为 `/home/yy`，只为 `daily` 监听微信收发。
+  绑定文件留在 `/home/yy/.config/pylon/agent-connect/`。盒子自启不等它就绪。
+
+storie 当前不启用 `pylon-host-ssh` 和 `pylon-auto-update`。部署前先用 `id yy`
+核对 UID 为 `2011`、主组为 `users`，准备好 `/home/yy/.local/state/pylon/profiles/box-host`
+（及盒内 `box-guest`）、`/home/yy/.local/state/pylon/paseo-host/config.json` 与
+`/home/yy/.config/pylon/host.toml`。同一微信账号只留一个收件进程，部署前完成扫码绑定；
+缺少绑定导致服务连续失败停用后，补齐绑定并执行 `sudo herd enable pylon-agent-connect`
+和 `sudo herd start pylon-agent-connect`。管理员通过
+`sudo herd status/stop/start paseo-host-v2`、`sudo herd status/stop/start pylon-agent-connect`
+管理常驻服务；日常启停盒子直接以 `yy` 执行 `pylon box start/stop daily`。storie 与下文
+lappie 的 v2 服务均按
 [pylon 环境组合约定](https://github.com/wenxin-wang/pylon/blob/main/docs/resources/guix-environment-composition.md#跨主机的服务归属)
 由系统 Shepherd 以目标普通用户托管；随桌面会话起停的服务留在 Home Shepherd。
 
