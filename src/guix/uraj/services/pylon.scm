@@ -73,20 +73,34 @@ The marker lives in root-owned /run/pylon so USER cannot replace it."
   (program-file "pylon-auto-update"
                 (auto-update-wait-gexp pylon user)))
 
-(define* (pylon-box-services account host-ssh-uid #:key (listen #f))
+(define* (pylon-box-services account
+                             #:key (host-ssh-uid #f)
+                             (listen #f)
+                             (embedded-home? #t)
+                             (auto-update? #t)
+                             (box-groups '()))
   "Return System Shepherd and log services running ACCOUNT's independently
-deployed pylon v2 host Paseo daemon, host SSH listener, one-shot box
-autostart and periodic host auto-update.  The listener checks ACCOUNT's
-actual UID against HOST-SSH-UID at startup."
+deployed pylon v2 host Paseo daemon, one-shot box autostart, and optionally
+the host SSH listener (when HOST-SSH-UID is given) and periodic host
+auto-update (when AUTO-UPDATE? is true).  The SSH listener checks ACCOUNT's
+actual UID against HOST-SSH-UID at startup.  Only wait for Home when
+EMBEDDED-HOME? is true.  BOX-GROUPS are the extra groups for box autostart."
   (let* ((user (user-account-name account))
          (group (user-account-group account))
          (home (user-account-home-directory account))
+         (log-groups (if (member "log-readers"
+                                 (user-account-supplementary-groups account))
+                         '("log-readers")
+                         '()))
          (profile (string-append home "/.local/state/pylon/profiles/box-host"))
          (pylon (string-append profile "/bin/pylon"))
          (certs (string-append profile "/etc/ssl/certs"))
          (host-cmd (append (list pylon "paseo-host")
                            (if listen (list "--listen" listen) '())
                            '("run")))
+         (autostart-requirements
+          (append '(paseo-host-v2 cgroups2-fs-owner)
+                  (if host-ssh-uid '(pylon-host-ssh) '())))
          ;; /run/privileged/bin must precede /run/current-system/profile/bin so
          ;; rootless Podman finds setuid newuidmap/newgidmap rather than shadow's
          ;; unprivileged copies in the system profile.
@@ -109,83 +123,92 @@ actual UID against HOST-SSH-UID at startup."
                      (list (service-log (name "pylon"))))
      (simple-service
       'pylon-boxes shepherd-root-service-type
-      (list
-       (pylon-host-ssh-shepherd-service user host-ssh-uid group home)
-       (shepherd-service
-        (provision '(paseo-host-v2))
-        (documentation "Run pylon's host Paseo daemon in bubblewrap.")
-        (requirement '(user-processes networking guix-daemon))
-        (respawn? #t)
-        (start
-         #~(lambda args
-             #$(ensure-pylon-runtime-gexp user)
-             (apply (make-forkexec-constructor
-                     '#$host-cmd
-                     #:user #$user
-                     #:group #$group
-                     #:supplementary-groups '("log-readers")
-                     #:directory #$home
-                     #:file-creation-mask #o077
-                     #:environment-variables '#$env
-                     #:log-file "/var/log/pylon/paseo-host-v2.log")
-                    args)))
-        (stop #~(make-kill-destructor)))
-       (shepherd-service
-        (provision '(pylon-boxes-autostart))
-        (documentation "Start boxes listed in ~/.config/pylon/host.toml at boot.")
-        (requirement '(paseo-host-v2 cgroups2-fs-owner pylon-host-ssh))
-        (one-shot? #t)
-        (modules '((shepherd service) (fibers channels) (ice-9 receive)))
-        (start
-         #~(lambda _
-             #$(ensure-pylon-runtime-gexp user)
-             (let ((marker #$(pylon-autostart-marker-gexp user)))
-               (define (mark-done)
-                 (call-with-output-file marker
-                   (lambda (port)
-                     (display "completed\n" port)))
-                 (chmod marker #o644))
-               (when (file-exists? marker)
-                 (delete-file marker))
-               ;; get-message suspends this fiber until autostart exits.  Do not
-               ;; use dynamic-wind: fibers run its exit guard on suspension.
-               (catch #t
-                 (lambda ()
-                   (receive (pid reply)
-                       (start-command
-                        (list #$pylon "box" "autostart")
-                        #:user #$user
-                        #:group #$group
-                        #:supplementary-groups '("cgroup" "video" "log-readers")
-                        #:directory #$home
-                        #:file-creation-mask #o022
-                        #:environment-variables '#$env
-                        #:log-file "/var/log/pylon/boxes-autostart.log")
-                     (let ((ok (zero? (get-message reply))))
-                       (mark-done)
-                       ok)))
-                 (lambda _
-                   (mark-done)
-                   #f)))))
-        (stop #~(const #f)))
-       (shepherd-service
-        (provision '(pylon-auto-update))
-        (documentation "Refresh the managed pylon checkout and agent policy every five minutes.")
-        (requirement (list 'user-processes 'networking
-                           (string->symbol (string-append "guix-home-" user))))
-        (respawn? #t)
-        (start
-         #~(lambda args
-             #$(ensure-pylon-runtime-gexp user)
-             (apply (make-forkexec-constructor
-                     (list #$(auto-update-program pylon user))
-                     #:user #$user
-                     #:group #$group
-                     #:supplementary-groups '("log-readers")
-                     #:directory #$home
-                     #:file-creation-mask #o077
-                     #:environment-variables '#$auto-env
-                     #:log-file "/var/log/pylon/auto-update.log")
-                    args)))
-        (stop #~(make-kill-destructor
-                 #:grace-period #$pylon-update-stop-grace-period))))))))
+      (append
+       (if host-ssh-uid
+           (list (pylon-host-ssh-shepherd-service user host-ssh-uid group home))
+           '())
+       (list
+        (shepherd-service
+         (provision '(paseo-host-v2))
+         (documentation "Run pylon's host Paseo daemon in bubblewrap.")
+         (requirement '(user-processes networking guix-daemon))
+         (respawn? #t)
+         (start
+          #~(lambda args
+              #$(ensure-pylon-runtime-gexp user)
+              (apply (make-forkexec-constructor
+                      '#$host-cmd
+                      #:user #$user
+                      #:group #$group
+                      #:supplementary-groups '#$log-groups
+                      #:directory #$home
+                      #:file-creation-mask #o077
+                      #:environment-variables '#$env
+                      #:log-file "/var/log/pylon/paseo-host-v2.log")
+                     args)))
+         (stop #~(make-kill-destructor)))
+        (shepherd-service
+         (provision '(pylon-boxes-autostart))
+         (documentation "Start boxes listed in ~/.config/pylon/host.toml at boot.")
+         (requirement autostart-requirements)
+         (one-shot? #t)
+         (modules '((shepherd service) (fibers channels) (ice-9 receive)))
+         (start
+          #~(lambda _
+              #$(ensure-pylon-runtime-gexp user)
+              (let ((marker #$(pylon-autostart-marker-gexp user)))
+                (define (mark-done)
+                  (call-with-output-file marker
+                    (lambda (port)
+                      (display "completed\n" port)))
+                  (chmod marker #o644))
+                (when (file-exists? marker)
+                  (delete-file marker))
+                ;; get-message suspends this fiber until autostart exits.  Do not
+                ;; use dynamic-wind: fibers run its exit guard on suspension.
+                (catch #t
+                  (lambda ()
+                    (receive (pid reply)
+                        (start-command
+                         (list #$pylon "box" "autostart")
+                         #:user #$user
+                         #:group #$group
+                         #:supplementary-groups '#$box-groups
+                         #:directory #$home
+                         #:file-creation-mask #o022
+                         #:environment-variables '#$env
+                         #:log-file "/var/log/pylon/boxes-autostart.log")
+                      (let ((ok (zero? (get-message reply))))
+                        (mark-done)
+                        ok)))
+                  (lambda _
+                    (mark-done)
+                    #f)))))
+         (stop #~(const #f))))
+       (if auto-update?
+           (list
+            (shepherd-service
+             (provision '(pylon-auto-update))
+             (documentation "Refresh the managed pylon checkout and agent policy every five minutes.")
+             (requirement
+              (if embedded-home?
+                  (list 'user-processes 'networking
+                        (string->symbol (string-append "guix-home-" user)))
+                  '(user-processes networking)))
+             (respawn? #t)
+             (start
+              #~(lambda args
+                  #$(ensure-pylon-runtime-gexp user)
+                  (apply (make-forkexec-constructor
+                          (list #$(auto-update-program pylon user))
+                          #:user #$user
+                          #:group #$group
+                          #:supplementary-groups '#$log-groups
+                          #:directory #$home
+                          #:file-creation-mask #o077
+                          #:environment-variables '#$auto-env
+                          #:log-file "/var/log/pylon/auto-update.log")
+                         args)))
+             (stop #~(make-kill-destructor
+                      #:grace-period #$pylon-update-stop-grace-period))))
+           '()))))))

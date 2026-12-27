@@ -129,6 +129,8 @@
              (gnu services nfs)
              (gnu services networking)
              (gnu services shepherd)
+             (gnu system accounts)
+             (gnu system shadow)
              (guix gexp)
              (guix packages)
              (guix utils)
@@ -150,6 +152,7 @@
              (uraj services restricted-network)
              (uraj services paseo-relay)
              (uraj services paseo)
+             (uraj services pylon)
              (uraj services host-macvlan)
              (uraj system base)
              (uraj system deploy-target)
@@ -405,17 +408,20 @@
                   "claude-sonnet-5-5"
                   "claude-haiku-4-5")))))))
 
+;; Expected UID for yy's pylon v2 host services (verified on storie).
+;; The system does not reassign IDs or manage yy's independent Home.
+(define %yy-uid 2011)
+(define %yy
+  (user-account
+    (name "yy")
+    (group "users")
+    (home-directory "/home/yy")))
+
 (define storie-os
   (operating-system
     (inherit %server-os)
     (host-name "storie")
-    ;; yy manages Guix Home independently of the system configuration.
-    (users
-     (cons (user-account
-             (name "yy")
-             (group "users")
-             (home-directory "/home/yy"))
-           (operating-system-users %server-os)))
+    (users (cons %yy (operating-system-users %server-os)))
     (kernel-loadable-modules
      (cons it87-linux (operating-system-kernel-loadable-modules %server-os)))
     (bootloader
@@ -494,28 +500,11 @@
             ;; Both processes use wenxin's existing Home and project roots.
             (service paseo-service-type
               (paseo-user-configuration %main-user #:listen "0.0.0.0:6767"))
-            ;; yy deploys its Home independently.  This runtime path keeps its
-            ;; software closure out of the system build and needs no login.
             (simple-service
-             'paseo-yy shepherd-root-service-type
-             (list
-              (shepherd-service
-               (provision '(paseo-yy))
-               (documentation "Run yy's independently deployed Paseo.")
-               (requirement '(user-processes networking))
-               (respawn? #t)
-               (start
-                #~(make-forkexec-constructor
-                   '("/home/yy/.local/state/pylon/start-paseo.sh")
-                   #:user "yy"
-                   #:group "users"
-                   #:directory "/home/yy"
-                   #:file-creation-mask #o077
-                   #:environment-variables
-                   '("HOME=/home/yy"
-                     "PATH=/run/current-system/profile/bin")
-                   #:log-file "/var/log/paseo-yy.log"))
-               (stop #~(make-kill-destructor)))))
+             'yy-podman subids-service-type
+             (subids-extension
+              (subuids (list (subid-range (name "yy"))))
+              (subgids (list (subid-range (name "yy"))))))
             ;; Image built by traj-record's new-api-plugin/build.sh; see
             ;; docs/new-api/deploy-guide.md.  Bump the tag together with a
             ;; new build.
@@ -536,6 +525,12 @@
                (subnet "172.31.0.0/24")
                (gateway "172.31.0.1")
                (address "172.31.0.6"))))
+      (if (getenv "TO_ISO") '()
+          (cons (pylon-agent-connect-service %yy %yy-uid '("daily"))
+                (pylon-box-services %yy
+                                    #:listen "127.0.0.1:6768"
+                                    #:embedded-home? #f
+                                    #:auto-update? #f)))
       %storage-timer-services
       %storie-fan-services
       %maa-services
