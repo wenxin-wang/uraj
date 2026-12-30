@@ -45,15 +45,15 @@
 (define-public antigravity-cli
   (package
     (name "antigravity-cli")
-    (version "1.5.30")
+    (version "1.6.4")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://storage.googleapis.com/antigravity-public/antigravity-cli/"
-             version "-6546581994995712/linux-x64/cli_linux_x64.tar.gz"))
+             version "-4620199824064512/linux-x64/cli_linux_x64.tar.gz"))
        (sha256
-        (base32 "0q300gdmlacc6jjrp4gn071n3y77rhwww6x789mwp4hlqzrllvvi"))))
+        (base32 "1w3z876kcdhhb84ap6zf6f9az97qmv13242a8yzm16nqzf84q0v7"))))
     (build-system copy-build-system)
     (supported-systems '("x86_64-linux"))
     (arguments
@@ -93,8 +93,8 @@ Client Protocol server.  This package disables the built-in updater.")
 (define-public claude-code
   (package
     (inherit pantherx-claude-code)
-    ;; Backport PantherX fd68e7a6's update without advancing the channel lock.
-    (version "2.1.287")
+    ;; Track Anthropic's standalone release without advancing the channel lock.
+    (version "2.1.358")
     (source
      (origin
        (inherit (package-source pantherx-claude-code))
@@ -103,7 +103,7 @@ Client Protocol server.  This package disables the built-in updater.")
              "86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/"
              version "/linux-x64/claude"))
        (sha256
-        (base32 "1w0q2xd0x9hnkkdmwvbrphigy23l4wjjqf8sd9wgbkq9a6d4h81r"))))
+        (base32 "1m8p0r2fs27wxq6j9kghwii9jl4bw3flcsj6gmi3w1glpc3791ml"))))
     (arguments
      (substitute-keyword-arguments (package-arguments pantherx-claude-code)
        ((#:phases phases #~%standard-phases)
@@ -116,7 +116,7 @@ Client Protocol server.  This package disables the built-in updater.")
 (define-public codex
   (package
     (inherit pantherx-codex)
-    (version "0.177.3")
+    (version "0.180.0")
     (source
      (origin
        (inherit (package-source pantherx-codex))
@@ -124,7 +124,7 @@ Client Protocol server.  This package disables the built-in updater.")
              "https://github.com/openai/codex/releases/download/rust-v"
              version "/codex-x86_64-unknown-linux-musl.tar.gz"))
        (sha256
-        (base32 "06hr7v4dcylnqbn93a7fa9r8cl8vfk6fr1ky50vggki50lm3z65x"))))
+        (base32 "0250isxwjivrijzas7wqqgfhcr8bb0xpp7snpzq59wcqlwad0way"))))
     (supported-systems '("x86_64-linux"))
     (inputs
      `(("code-mode-host"
@@ -136,7 +136,7 @@ Client Protocol server.  This package disables the built-in updater.")
                  "/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz"))
            (sha256
             (base32
-             "1khj4l9ijsixpxq17bf1yzsg8c4qyidzvr05pfkrcdq9pdn6v87k"))))
+             "163ccflydf87mq806lx4jndqap2rvkdcn32fw00n5540l5nc9s1d"))))
        ,@(package-inputs pantherx-codex)))
     (arguments
      (substitute-keyword-arguments (package-arguments pantherx-codex)
@@ -162,7 +162,7 @@ Client Protocol server.  This package disables the built-in updater.")
 (define-public opencode-bin
   (package
     (name "opencode-bin")
-    (version "2.5.1")
+    (version "2.6.7")
     (source
      (origin
        (method url-fetch)
@@ -170,7 +170,7 @@ Client Protocol server.  This package disables the built-in updater.")
              "https://github.com/anomalyco/opencode/releases/download/v"
              version "/opencode-linux-x64.tar.gz"))
        (sha256
-        (base32 "1vqx55j7p1kgp29d7bxgd57h8lk907ybbxd18bm9h731vsrrzys4"))))
+        (base32 "05vjm25hnx5ydnsz11h2zma55v3zcckq52d1wc9aqq0j3vrsi32j"))))
     (build-system copy-build-system)
     (supported-systems '("x86_64-linux"))
     (arguments
@@ -202,7 +202,7 @@ as an HTTP/ACP server.  This package installs the official Linux executable.")
 (define-public qoder-cli
   (package
     (name "qoder-cli")
-    (version "1.1.113")
+    (version "1.2.7")
     (source
      (origin
        (method url-fetch)
@@ -210,7 +210,7 @@ as an HTTP/ACP server.  This package installs the official Linux executable.")
              "https://qoder-ide.oss-accelerate.aliyuncs.com/qodercli/releases/"
              version "/qodercli-linux-x64.tar.gz"))
        (sha256
-        (base32 "05xkzqp5n1wa40hyp3wvzf4z1ph09ag6318y78gccdhmxkp3kbfr"))))
+        (base32 "1q2k871azvzh3h4mjd31h26i1f11kib7nrq6a62vqns6kz305vkv"))))
     (build-system copy-build-system)
     (supported-systems '("x86_64-linux"))
     (arguments
@@ -306,7 +306,7 @@ session management, multiple model providers and user extensions.")
 (define-public paseo
   (package
     (name "paseo")
-    (version "0.21.3")
+    (version "0.23.0")
     (source
      (origin
        (method url-fetch)
@@ -314,7 +314,7 @@ session management, multiple model providers and user extensions.")
              "https://github.com/getpaseo/paseo/releases/download/v" version
              "/Paseo-" version "-amd64.deb"))
        (sha256
-        (base32 "1s0aacb5kvi6ggzapfq5lnina25ddhjm908xmgqxwcr9n13wh0nz"))))
+        (base32 "159d7y7yvg71s59wlyj0a7rfq4axjl3qk2i56klz4lc6az1wiw15"))))
     (build-system chromium-binary-build-system)
     (arguments
      (list
